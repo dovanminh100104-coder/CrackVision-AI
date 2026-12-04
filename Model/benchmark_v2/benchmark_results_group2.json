@@ -1,0 +1,605 @@
+[
+  {
+    "model": "unet_resnet34",
+    "img_size": 448,
+    "tag": "std",
+    "seed": 42,
+    "best_epoch": 12,
+    "best_val_iou": 59.63,
+    "val_opt_threshold": 0.5,
+    "test_metrics": {
+      "global_iou": 59.5,
+      "global_dice": 74.61,
+      "global_precision": 72.02,
+      "global_recall": 77.39,
+      "per_image_iou_mean": 59.4,
+      "per_image_iou_std": 21.98,
+      "per_image_dice_mean": 71.87,
+      "noncrack_mean_fpr_pct": 0.0602,
+      "per_source": {
+        "CFD": {
+          "global_iou": 48.79,
+          "global_dice": 65.59
+        },
+        "CRACK500": {
+          "global_iou": 63.48,
+          "global_dice": 77.66
+        },
+        "DeepCrack": {
+          "global_iou": 73.62,
+          "global_dice": 84.81
+        },
+        "Eugen_Muller": {
+          "global_iou": 60.68,
+          "global_dice": 75.53
+        },
+        "GAPS384": {
+          "global_iou": 39.81,
+          "global_dice": 56.94
+        },
+        "Rissbilder": {
+          "global_iou": 51.31,
+          "global_dice": 67.82
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 14.99,
+          "global_dice": 26.06
+        },
+        "Volker": {
+          "global_iou": 64.56,
+          "global_dice": 78.46
+        },
+        "cracktree200": {
+          "global_iou": 14.37,
+          "global_dice": 25.13
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 76.19,
+      "tol2px_f1_mean": 86.35
+    },
+    "efficiency": {
+      "img_size": 448,
+      "params_M": 24.44,
+      "trainable_params_M": 24.44,
+      "gpu_ms": 9.84,
+      "gpu_fps": 101.6,
+      "peak_vram_gb": 0.65,
+      "cpu_ms": 336.3,
+      "cpu_fps": 3.0
+    }
+  },
+  {
+    "model": "unet_resnet34",
+    "img_size": 448,
+    "tag": "std",
+    "seed": 123,
+    "best_epoch": 20,
+    "best_val_iou": 60.44,
+    "val_opt_threshold": 0.5,
+    "test_metrics": {
+      "global_iou": 60.2,
+      "global_dice": 75.16,
+      "global_precision": 72.36,
+      "global_recall": 78.18,
+      "per_image_iou_mean": 60.86,
+      "per_image_iou_std": 21.33,
+      "per_image_dice_mean": 73.26,
+      "noncrack_mean_fpr_pct": 0.0383,
+      "per_source": {
+        "CFD": {
+          "global_iou": 46.28,
+          "global_dice": 63.27
+        },
+        "CRACK500": {
+          "global_iou": 63.84,
+          "global_dice": 77.93
+        },
+        "DeepCrack": {
+          "global_iou": 75.83,
+          "global_dice": 86.25
+        },
+        "Eugen_Muller": {
+          "global_iou": 64.33,
+          "global_dice": 78.3
+        },
+        "GAPS384": {
+          "global_iou": 42.05,
+          "global_dice": 59.2
+        },
+        "Rissbilder": {
+          "global_iou": 52.19,
+          "global_dice": 68.58
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 28.08,
+          "global_dice": 43.85
+        },
+        "Volker": {
+          "global_iou": 66.11,
+          "global_dice": 79.59
+        },
+        "cracktree200": {
+          "global_iou": 19.93,
+          "global_dice": 33.23
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 77.72,
+      "tol2px_f1_mean": 87.62
+    },
+    "efficiency": null
+  },
+  {
+    "model": "unet_resnet34",
+    "img_size": 448,
+    "tag": "std",
+    "seed": 2024,
+    "best_epoch": 6,
+    "best_val_iou": 59.25,
+    "val_opt_threshold": 0.6,
+    "test_metrics": {
+      "global_iou": 59.36,
+      "global_dice": 74.5,
+      "global_precision": 72.49,
+      "global_recall": 76.63,
+      "per_image_iou_mean": 59.61,
+      "per_image_iou_std": 21.92,
+      "per_image_dice_mean": 72.09,
+      "noncrack_mean_fpr_pct": 0.0081,
+      "per_source": {
+        "CFD": {
+          "global_iou": 47.0,
+          "global_dice": 63.94
+        },
+        "CRACK500": {
+          "global_iou": 63.69,
+          "global_dice": 77.82
+        },
+        "DeepCrack": {
+          "global_iou": 73.39,
+          "global_dice": 84.65
+        },
+        "Eugen_Muller": {
+          "global_iou": 59.65,
+          "global_dice": 74.73
+        },
+        "GAPS384": {
+          "global_iou": 41.93,
+          "global_dice": 59.09
+        },
+        "Rissbilder": {
+          "global_iou": 50.66,
+          "global_dice": 67.25
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 18.71,
+          "global_dice": 31.52
+        },
+        "Volker": {
+          "global_iou": 63.17,
+          "global_dice": 77.43
+        },
+        "cracktree200": {
+          "global_iou": 16.21,
+          "global_dice": 27.89
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 76.07,
+      "tol2px_f1_mean": 86.39
+    },
+    "efficiency": null
+  },
+  {
+    "model": "unet_resnet34",
+    "img_size": 256,
+    "tag": "std",
+    "seed": 42,
+    "best_epoch": 12,
+    "best_val_iou": 56.9,
+    "val_opt_threshold": 0.55,
+    "test_metrics": {
+      "global_iou": 56.9,
+      "global_dice": 72.53,
+      "global_precision": 69.84,
+      "global_recall": 75.44,
+      "per_image_iou_mean": 55.67,
+      "per_image_iou_std": 23.25,
+      "per_image_dice_mean": 68.37,
+      "noncrack_mean_fpr_pct": 0.0333,
+      "per_source": {
+        "CFD": {
+          "global_iou": 38.99,
+          "global_dice": 56.11
+        },
+        "CRACK500": {
+          "global_iou": 62.85,
+          "global_dice": 77.19
+        },
+        "DeepCrack": {
+          "global_iou": 65.48,
+          "global_dice": 79.14
+        },
+        "Eugen_Muller": {
+          "global_iou": 58.43,
+          "global_dice": 73.76
+        },
+        "GAPS384": {
+          "global_iou": 34.58,
+          "global_dice": 51.39
+        },
+        "Rissbilder": {
+          "global_iou": 46.54,
+          "global_dice": 63.52
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 23.64,
+          "global_dice": 38.24
+        },
+        "Volker": {
+          "global_iou": 61.5,
+          "global_dice": 76.16
+        },
+        "cracktree200": {
+          "global_iou": 6.51,
+          "global_dice": 12.22
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 73.24,
+      "tol2px_f1_mean": 86.68
+    },
+    "efficiency": {
+      "img_size": 256,
+      "params_M": 24.44,
+      "trainable_params_M": 24.44,
+      "gpu_ms": 8.24,
+      "gpu_fps": 121.3,
+      "peak_vram_gb": 0.56,
+      "cpu_ms": 126.5,
+      "cpu_fps": 7.9
+    }
+  },
+  {
+    "model": "unet_resnet34",
+    "img_size": 256,
+    "tag": "std",
+    "seed": 123,
+    "best_epoch": 15,
+    "best_val_iou": 57.45,
+    "val_opt_threshold": 0.4,
+    "test_metrics": {
+      "global_iou": 57.51,
+      "global_dice": 73.02,
+      "global_precision": 70.45,
+      "global_recall": 75.79,
+      "per_image_iou_mean": 55.91,
+      "per_image_iou_std": 22.91,
+      "per_image_dice_mean": 68.61,
+      "noncrack_mean_fpr_pct": 0.0753,
+      "per_source": {
+        "CFD": {
+          "global_iou": 41.51,
+          "global_dice": 58.66
+        },
+        "CRACK500": {
+          "global_iou": 63.38,
+          "global_dice": 77.58
+        },
+        "DeepCrack": {
+          "global_iou": 67.58,
+          "global_dice": 80.66
+        },
+        "Eugen_Muller": {
+          "global_iou": 60.39,
+          "global_dice": 75.31
+        },
+        "GAPS384": {
+          "global_iou": 39.14,
+          "global_dice": 56.26
+        },
+        "Rissbilder": {
+          "global_iou": 47.58,
+          "global_dice": 64.48
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 23.17,
+          "global_dice": 37.63
+        },
+        "Volker": {
+          "global_iou": 63.08,
+          "global_dice": 77.36
+        },
+        "cracktree200": {
+          "global_iou": 9.7,
+          "global_dice": 17.69
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 74.23,
+      "tol2px_f1_mean": 86.83
+    },
+    "efficiency": null
+  },
+  {
+    "model": "unet_resnet34",
+    "img_size": 256,
+    "tag": "std",
+    "seed": 2024,
+    "best_epoch": 14,
+    "best_val_iou": 57.29,
+    "val_opt_threshold": 0.45,
+    "test_metrics": {
+      "global_iou": 57.33,
+      "global_dice": 72.88,
+      "global_precision": 71.0,
+      "global_recall": 74.86,
+      "per_image_iou_mean": 55.0,
+      "per_image_iou_std": 23.01,
+      "per_image_dice_mean": 67.75,
+      "noncrack_mean_fpr_pct": 0.0802,
+      "per_source": {
+        "CFD": {
+          "global_iou": 43.01,
+          "global_dice": 60.15
+        },
+        "CRACK500": {
+          "global_iou": 62.76,
+          "global_dice": 77.12
+        },
+        "DeepCrack": {
+          "global_iou": 69.21,
+          "global_dice": 81.81
+        },
+        "Eugen_Muller": {
+          "global_iou": 58.86,
+          "global_dice": 74.1
+        },
+        "GAPS384": {
+          "global_iou": 36.65,
+          "global_dice": 53.64
+        },
+        "Rissbilder": {
+          "global_iou": 47.77,
+          "global_dice": 64.65
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 26.75,
+          "global_dice": 42.21
+        },
+        "Volker": {
+          "global_iou": 62.15,
+          "global_dice": 76.66
+        },
+        "cracktree200": {
+          "global_iou": 7.68,
+          "global_dice": 14.26
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 72.63,
+      "tol2px_f1_mean": 85.9
+    },
+    "efficiency": null
+  },
+  {
+    "model": "attention_unet",
+    "img_size": 448,
+    "tag": "std",
+    "seed": 42,
+    "best_epoch": 20,
+    "best_val_iou": 60.44,
+    "val_opt_threshold": 0.55,
+    "test_metrics": {
+      "global_iou": 60.37,
+      "global_dice": 75.29,
+      "global_precision": 72.49,
+      "global_recall": 78.31,
+      "per_image_iou_mean": 60.89,
+      "per_image_iou_std": 21.13,
+      "per_image_dice_mean": 73.33,
+      "noncrack_mean_fpr_pct": 0.0126,
+      "per_source": {
+        "CFD": {
+          "global_iou": 48.5,
+          "global_dice": 65.32
+        },
+        "CRACK500": {
+          "global_iou": 63.93,
+          "global_dice": 78.0
+        },
+        "DeepCrack": {
+          "global_iou": 75.9,
+          "global_dice": 86.3
+        },
+        "Eugen_Muller": {
+          "global_iou": 62.37,
+          "global_dice": 76.83
+        },
+        "GAPS384": {
+          "global_iou": 41.69,
+          "global_dice": 58.85
+        },
+        "Rissbilder": {
+          "global_iou": 52.77,
+          "global_dice": 69.09
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 20.65,
+          "global_dice": 34.22
+        },
+        "Volker": {
+          "global_iou": 65.62,
+          "global_dice": 79.24
+        },
+        "cracktree200": {
+          "global_iou": 18.12,
+          "global_dice": 30.68
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 76.11,
+      "tol2px_f1_mean": 88.06
+    },
+    "efficiency": {
+      "img_size": 448,
+      "params_M": 24.52,
+      "trainable_params_M": 24.52,
+      "gpu_ms": 10.19,
+      "gpu_fps": 98.2,
+      "peak_vram_gb": 0.67,
+      "cpu_ms": 411.8,
+      "cpu_fps": 2.4
+    }
+  },
+  {
+    "model": "attention_unet",
+    "img_size": 448,
+    "tag": "std",
+    "seed": 123,
+    "best_epoch": 19,
+    "best_val_iou": 60.34,
+    "val_opt_threshold": 0.55,
+    "test_metrics": {
+      "global_iou": 59.93,
+      "global_dice": 74.95,
+      "global_precision": 72.17,
+      "global_recall": 77.95,
+      "per_image_iou_mean": 59.36,
+      "per_image_iou_std": 21.95,
+      "per_image_dice_mean": 71.78,
+      "noncrack_mean_fpr_pct": 0.0316,
+      "per_source": {
+        "CFD": {
+          "global_iou": 47.9,
+          "global_dice": 64.77
+        },
+        "CRACK500": {
+          "global_iou": 63.35,
+          "global_dice": 77.57
+        },
+        "DeepCrack": {
+          "global_iou": 73.17,
+          "global_dice": 84.51
+        },
+        "Eugen_Muller": {
+          "global_iou": 61.89,
+          "global_dice": 76.46
+        },
+        "GAPS384": {
+          "global_iou": 39.13,
+          "global_dice": 56.25
+        },
+        "Rissbilder": {
+          "global_iou": 52.65,
+          "global_dice": 68.98
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 26.83,
+          "global_dice": 42.31
+        },
+        "Volker": {
+          "global_iou": 65.93,
+          "global_dice": 79.47
+        },
+        "cracktree200": {
+          "global_iou": 18.62,
+          "global_dice": 31.39
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 75.47,
+      "tol2px_f1_mean": 86.29
+    },
+    "efficiency": null
+  },
+  {
+    "model": "attention_unet",
+    "img_size": 448,
+    "tag": "std",
+    "seed": 2024,
+    "best_epoch": 8,
+    "best_val_iou": 59.25,
+    "val_opt_threshold": 0.55,
+    "test_metrics": {
+      "global_iou": 59.21,
+      "global_dice": 74.38,
+      "global_precision": 71.98,
+      "global_recall": 76.95,
+      "per_image_iou_mean": 56.77,
+      "per_image_iou_std": 22.88,
+      "per_image_dice_mean": 69.26,
+      "noncrack_mean_fpr_pct": 0.0869,
+      "per_source": {
+        "CFD": {
+          "global_iou": 47.22,
+          "global_dice": 64.15
+        },
+        "CRACK500": {
+          "global_iou": 63.55,
+          "global_dice": 77.71
+        },
+        "DeepCrack": {
+          "global_iou": 70.94,
+          "global_dice": 83.0
+        },
+        "Eugen_Muller": {
+          "global_iou": 57.61,
+          "global_dice": 73.1
+        },
+        "GAPS384": {
+          "global_iou": 41.68,
+          "global_dice": 58.84
+        },
+        "Rissbilder": {
+          "global_iou": 51.3,
+          "global_dice": 67.81
+        },
+        "Sylvie_Chambon": {
+          "global_iou": 19.53,
+          "global_dice": 32.68
+        },
+        "Volker": {
+          "global_iou": 63.96,
+          "global_dice": 78.02
+        },
+        "cracktree200": {
+          "global_iou": 17.38,
+          "global_dice": 29.61
+        },
+        "noncrack": {
+          "global_iou": 0.0,
+          "global_dice": 0.0
+        }
+      },
+      "cldice_mean": 73.27,
+      "tol2px_f1_mean": 83.66
+    },
+    "efficiency": null
+  }
+]

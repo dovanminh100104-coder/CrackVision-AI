@@ -1,0 +1,13 @@
+config,img_size,aug,epoch,val_iou_at_0.5,val_opt_iou,val_opt_dice,opt_thr
+BCE Only (w_dice=0.0),448,full,12,57.64,59.33,74.47,0.4
+Combo (0.2 Dice + 0.8 BCE),448,full,12,60.00,60.09,75.07,0.4
+Combo (0.5 Dice + 0.5 BCE),448,full,11,59.61,59.61,74.69,0.5
+Combo (0.8 Dice + 0.2 BCE),448,full,12,59.07,59.12,74.31,0.7
+Dice Only (w_dice=1.0),448,full,12,57.90,57.95,73.37,0.7
+Tversky (a=0.3, b=0.7),448,full,8,56.32,56.48,72.19,0.7
+Resolution 256x256,256,full,11,56.87,56.88,72.52,0.4
+Resolution 448x448,448,full,11,59.61,59.61,74.69,0.5
+Resolution 512x512,512,full,12,58.94,58.95,74.17,0.6
+Aug: None,448,none,13,60.82,60.94,75.73,0.3
+Aug: Geometric Only,448,geo,13,59.90,59.90,74.92,0.5
+Aug: Geo + Photometric,448,full,11,59.61,59.61,74.69,0.5

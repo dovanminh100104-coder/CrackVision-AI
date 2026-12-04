@@ -1,0 +1,30 @@
+{
+  "device": "CPU",
+  "model_key": "unet_resnet34_512",
+  "img_size": 448,
+  "n_runs": 30,
+  "stages": {
+    "1_jpeg_decode": {
+      "mean_ms": 2.45,
+      "std_ms": 0.56
+    },
+    "2_model_inference": {
+      "mean_ms": 443.48,
+      "std_ms": 97.87
+    },
+    "3_overlay_metrics_base64_encode": {
+      "mean_ms": 13.22,
+      "std_ms": 3.57
+    },
+    "4_database_write": {
+      "mean_ms": 191.03,
+      "std_ms": 47.91
+    },
+    "total_end_to_end": {
+      "mean_ms": 657.61,
+      "std_ms": 130.5
+    }
+  },
+  "pure_model_fps": 2.25,
+  "end_to_end_fps": 1.52
+}
