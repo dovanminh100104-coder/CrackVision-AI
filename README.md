@@ -14,54 +14,59 @@
 
 ## 📌 Giới thiệu tổng quan (Overview)
 
-**AI CrackVision Pro** là hệ thống giám sát và phân đoạn vết nứt thông minh ứng dụng trong kiểm định kết cấu công trình xây dựng, cầu đường và hạ tầng giao thông. Dự án kết hợp các mô hình **Deep Learning Semantic Segmentation** tiên tiến (**U-Net ResNet-34**, **DeepLabV3+**, **Compact U-Net**) cùng các phương pháp thị giác máy tính cổ điển (**Canny**, **Sobel**, **Multi-Otsu**) nhằm tự động hóa quy trình phát hiện, phân đoạn pixel chính xác và định lượng rủi ro của vết nứt theo thời gian thực.
+**AI CrackVision Pro** là hệ thống nghiên cứu đánh giá đồng chuẩn và ứng dụng web phân đoạn vết nứt bề mặt bê tông phục vụ hỗ trợ kiểm định trực quan công trình xây dựng, cầu đường và hạ tầng giao thông. Dự án thực hiện kiểm định toàn bộ bộ dữ liệu 12 nguồn (**11,298 cặp ảnh 448×448** → loại bỏ **475 ảnh trùng lặp** bằng `dHash 64-bit` còn **10,823 ảnh sạch** chống rò rỉ dữ liệu), huấn luyện và đánh giá công bằng **7 phương pháp** (gồm **SegFormer MiT-B2**, **U-Net ResNet-34**, **Attention U-Net ResNet-34**, **DeepLabV3+ ResNet-50 Fine-Tuned/Frozen**, **DeepCrack VGG16-BN**, **Compact U-Net**, và **Sobel + Otsu**) trên **3 random seeds** ở cùng độ phân giải gốc **448×448**.
 
-Dự án được xây dựng trọn gói từ nghiên cứu huấn luyện mô hình (Jupyter Notebooks trên Kaggle/GPU) đến triển khai ứng dụng thực tế dạng Web App tương tác cao (FastAPI Backend + Frontend Vanilla JS + Chart.js + Xuất báo cáo PDF tự động).
+Dự án được xây dựng trọn gói từ quy trình thực nghiệm tái lập trên Kaggle GPU (`notebook/benchmark_v2/` & `Model/benchmark_v2/`) đến ứng dụng Web Client–Server hoàn chỉnh **CrackVision Pro** (FastAPI + PyTorch + Microsoft SQL Server 2022 / SQLite 3 WAL + Vanilla JS + Chart.js + ReportLab A4 PDF).
 
-![Dataset & Segmentation Preview](Model/U_Net_resnet34_512/checkpoints/predictions_test_vn.png)
+![Benchmark Pareto & Trade-off](demo/frontend/assets/fig2_benchmark_pareto.png)
 
 ---
 
 ## ✨ Tính năng nổi bật (Key Features)
 
-1. **Đa dạng mô hình phân đoạn (Multi-Model Architecture)**:
-   - **U-Net ResNet-34 (512×512)**: Mô hình đề xuất đạt độ chính xác cao nhất (mIoU: **59.81%**, F1/Dice: **74.85%**), bắt trọn các vi vết nứt mảnh và phức tạp.
-   - **DeepLabV3+ (Fine-Tuned & Frozen Backbone)**: Tận dụng cơ chế Atrous Spatial Pyramid Pooling (ASPP) thu nhận ngữ cảnh đa tỷ lệ.
-   - **Compact U-Net**: Kiến trúc U-Net gọn nhẹ tối ưu tốc độ, chạy mượt mà ngay trên CPU tiêu chuẩn (được đóng gói sẵn trong kho mã nguồn).
-   - **Thị giác máy tính cổ điển**: Bộ lọc Canny & Sobel tích hợp Multi-Otsu Thresholding đóng vai trò baseline so sánh.
+1. **Đa dạng 7 kiến trúc Học sâu & 2 Baseline Cổ điển (448×448 Native)**:
+   - **SegFormer (MiT-B2)**: Kiến trúc Transformer phân cấp đạt độ chính xác tổng thể cao nhất (**60.94 ± 0.21% Global IoU**, **75.73% Global Dice**, **79.10% clDice**, **89.09% 2px-F1**), vượt trội có ý nghĩa thống kê (Welch's $t$-test, $p = 0.0247$ so với U-Net R34 và $p = 0.0093$ so với DeepLabV3+ FT).
+   - **U-Net ResNet-34 (448×448 Native — Điểm Pareto Real-Time)**: Cân bằng tối ưu giữa độ chính xác (**59.69 ± 0.45% IoU**, **74.76% Dice**) và tốc độ (**101.6 FPS**, độ trễ **9.84 ms**, **0.65 GB VRAM** trên T4 GPU AMP FP16 — nhanh gấp **2.9×** SegFormer).
+   - **DeepLabV3+ (ResNet-50 Fine-Tuned & Frozen)**: Minh chứng mức tăng **+6.95 pp IoU** (`53.22% → 60.17%`) khi mở khóa và tinh chỉnh toàn bộ backbone.
+   - **Attention U-Net (ResNet-34)** & **DeepCrack (VGG16-BN)**: Bổ sung đối chứng kiến trúc cổng Attention và mạng chuyên biệt giám sát đa tầng cho vết nứt mảnh.
+   - **Compact U-Net (Scratch, 7.76M params)**: Gọn nhẹ nhất (**0.38 GB VRAM**, **84.0 FPS** trên T4 GPU), phù hợp thiết bị cấu hình thấp.
+   - **Thị giác máy tính cổ điển (Sobel + Otsu / Canny + Otsu)**: Mốc đối chứng không cần GPU (`527.2 CPU FPS`).
 
-2. **Phân tích định lượng cấu trúc (Quantitative Analysis)**:
-   - Tự động trích xuất viền bao vết nứt (`cv2.findContours`).
-   - Tính toán tỷ lệ diện tích nứt (% bề mặt tổn thương), chiều dài vết nứt ước lượng (pixels) và hộp giới hạn (Bounding Box).
-   - Đánh giá mức độ rủi ro công trình: **An toàn (Low)**, **Cảnh báo (Medium)**, **Nguy hiểm (High)** dựa trên mật độ và hình thái vết nứt.
+2. **Sàng lọc thị giác định lượng (Visual Screening Heuristics — $d_{\mathrm{px}}$)**:
+   - Tự động trích xuất mặt nạ nhị phân, viền bao vết nứt (`cv2.findContours`) và tính tỷ lệ mật độ điểm ảnh vết nứt $d_{\mathrm{px}}$ (%).
+   - Phân tầng ưu tiên kiểm tra trực quan: **Thấp** ($d_{\mathrm{px}} < 1.0\%$), **Trung bình** ($1.0\% \le d_{\mathrm{px}} < 3.5\%$), **Cao** ($d_{\mathrm{px}} \ge 3.5\%$).
+   - **Lưu ý kỹ thuật (Disclaimer)**: Tỷ lệ pixel $d_{\mathrm{px}}$ và các mức phân loại trên là **chỉ báo sàng lọc thị giác sơ bộ** hỗ trợ ưu tiên kiểm tra thủ công, **không thay thế** phép đo bề rộng vết nứt vật lý ($a_{\mathrm{crc}}$, mm) hay chứng nhận an toàn kết cấu theo TCVN 9343:2012 / TCVN 5574:2018.
 
-3. **Xử lý đa phương tiện thời gian thực (Real-time Processing)**:
-   - Phân tích ảnh đơn lẻ hoặc hàng loạt ảnh với độ phân giải cao.
-   - Trích xuất và phân đoạn vết nứt trên tệp video MP4/AVI (cho phép trích xuất từng khung hình, gắn nhãn overlay và xuất video kết quả).
-   - Luồng truyền video trực tiếp từ Webcam/Camera giám sát.
+3. **Xử lý đa phương tiện (Ảnh tĩnh, Video & Camera trực tiếp)**:
+   - Phân tích ảnh tĩnh độ phân giải gốc (`448×448` mặc định, linh hoạt `256–512 px`) với thanh trượt so sánh gốc/overlay.
+   - Phân đoạn Video MP4/AVI và luồng Webcam trực tiếp sử dụng worker thread không chặn event loop (`asyncio.to_thread`) và tắt ghi DB từng khung hình để tránh nghẽn/đứng hình.
 
-4. **Quản lý dữ liệu & Báo cáo kỹ thuật (Database & Reporting)**:
-   - Cơ sở dữ liệu SQLite lưu trữ lịch sử kiểm định đầy đủ dữ liệu đo lường, thời gian, tên công trình và hình ảnh phân tích.
-   - Bảng điều khiển biểu đồ thống kê xu hướng nứt theo thời gian (Chart.js).
-   - Tự động kết xuất **Báo cáo kiểm định kỹ thuật định dạng PDF chuẩn A4** (sử dụng ReportLab với hỗ trợ tiếng Việt Unicode Unicode).
+4. **Lưu trữ CSDL kép & Xuất báo cáo PDF chuẩn A4**:
+   - Hỗ trợ đồng bộ **Microsoft SQL Server 2022 (SSMS)** kết hợp **SQLite 3 WAL** dự phòng tự động.
+   - Xuất bảng lịch sử CSV và **Báo cáo kiểm định PDF chuẩn A4** (ReportLab hỗ trợ tiếng Việt Unicode) kèm khuyến cáo phạm vi sử dụng kỹ thuật.
 
 ---
 
-## 📊 So sánh hiệu năng mô hình (Benchmark & Results)
+## 📊 Kết quả thực nghiệm đồng chuẩn 3-Seed (Benchmark & Results)
 
-Đánh giá thực nghiệm trên tập dữ liệu kiểm thử vết nứt bề mặt bê tông (Kaggle Crack Segmentation Benchmark):
+Đánh giá đồng chuẩn **3 random seeds** trên **1,624 ảnh kiểm thử đã khử trùng lặp** (12 nguồn, độ phân giải gốc `448×448`, đo tốc độ/VRAM trên cùng 1 GPU NVIDIA T4 AMP FP16). Toàn bộ chỉ số Global Micro thỏa mãn chính xác $\text{Dice} = \frac{2\,\text{IoU}}{1+\text{IoU}} = \frac{2PR}{P+R}$:
 
-| Mô hình (Architecture) | Độ phân giải | Mean IoU | Dice / F1 | Tốc độ CPU (ms/ảnh) | Kích thước Trọng số |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **U-Net ResNet-34 (Đề xuất)** | **512×512** | **59.81%** | **74.85%** | **~280 ms** | **280 MB** |
-| **DeepLabV3+ (Fine-Tuned)** | 512×512 | 56.40% | 71.90% | ~360 ms | 160 MB |
-| **DeepLabV3+ (Frozen Backbone)**| 512×512 | 52.15% | 68.30% | ~320 ms | 160 MB |
-| **Compact U-Net (Seg03)** | 256×256 | 48.70% | 64.20% | **~45 ms** | **29.7 MB** (Đi kèm) |
-| **Canny Edge + Multi-Otsu** | Original | 22.40% | 34.60% | ~12 ms | *Không cần* |
-| **Sobel Gradient Filter** | Original | 19.80% | 31.10% | ~8 ms | *Không cần* |
+| Mô hình (Architecture) | Độ phân giải | Global IoU (%) | Global Dice (%) | clDice (%) | 2px-F1 (%) | Tham số | Tốc độ T4 GPU (VRAM) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SegFormer (MiT-B2)** *(Cao nhất)* | **448×448** | **60.94 ± 0.21** | **75.73 ± 0.17** | **79.10** | **89.09** | 24.72 M | 34.8 FPS (0.78 GB) |
+| **DeepLabV3+ (R50 Fine-Tuned)** | 448×448 | 60.17 ± 0.13 | 75.14 ± 0.10 | 77.96 | 87.82 | 41.99 M | 44.5 FPS (0.97 GB) |
+| **Attention U-Net (ResNet-34)** | 448×448 | 59.84 ± 0.59 | 74.87 ± 0.46 | 74.95 | 86.00 | 24.52 M | 98.2 FPS (0.67 GB) |
+| **U-Net ResNet-34** *(Real-Time Pareto)* | **448×448** | **59.69 ± 0.45** | **74.76 ± 0.35** | 76.66 | 86.79 | 24.44 M | **101.6 FPS (0.65 GB)** |
+| **U-Net ResNet-34 (256)** | 256×256 | 57.25 ± 0.31 | 72.81 ± 0.25 | 73.37 | 86.47 | 24.44 M | 121.3 FPS (0.56 GB) |
+| **DeepCrack (VGG16-BN)** | 448×448 | 59.31 ± 0.19 | 74.46 ± 0.15 | 75.81 | 86.06 | 14.73 M | 65.9 FPS (0.50 GB) |
+| **Compact U-Net (Scratch)** | 448×448 | 56.33 ± 0.31 | 72.06 ± 0.25 | 71.80 | 81.47 | **7.76 M** | 84.0 FPS (**0.38 GB**) |
+| **DeepLabV3+ (R50 Frozen)** | 448×448 | 53.22 ± 0.33 | 69.47 ± 0.28 | 67.89 | 77.44 | 41.99 M | 41.0 FPS (0.65 GB) |
+| **Sobel + Otsu (CPU Baseline)** | 448×448 | 5.87 | 11.09 | 12.52 | 22.20 | — | 527.2 CPU FPS |
 
-### Đường cong huấn luyện (Training Curves)
-![Training Curves](Model/U_Net_resnet34_512/checkpoints/training_curves_vn.png)
+- **Kiểm thử chéo miền (Source-Holdout — ẩn hoàn toàn 639 ảnh `CFD + DeepCrack`)**: U-Net ResNet-34 giảm từ **59.69%** xuống **48.89%** Global IoU (`-10.80 pp`), định lượng rủi ro suy giảm khi gặp bề mặt bê tông mới.
+- **Phân tích độ trễ End-to-End của Web App (30 lượt đo ở `448×448`)**: Giải mã JPEG `2.45 ms`, suy luận mô hình `9.84 ms` (T4 GPU) / `443.48 ms` (Local CPU), phủ màu & mã hóa 3× Base64 `13.22 ms`, ghi CSDL kép `191.03 ms`.
+
+![Ablation & End-to-End Latency Breakdown](demo/frontend/assets/fig4_ablation_and_latency.png)
 
 ---
 
@@ -69,39 +74,37 @@ Dự án được xây dựng trọn gói từ nghiên cứu huấn luyện mô 
 
 ```plaintext
 CrackVision-AI/
-├── demo/                                # Ứng dụng Web hoàn chỉnh
+├── demo/                                # Ứng dụng Web CrackVision Pro hoàn chỉnh
 │   ├── backend/                         # Backend FastAPI
-│   │   ├── main.py                      # FastAPI App & Endpoints RESTful
-│   │   ├── models.py                    # Khởi tạo mô hình & nạp trọng số
-│   │   ├── utils.py                     # Hàm xử lý ảnh, tạo mask overlay, metrics
-│   │   ├── database.py                  # Module SQLite quản lý lịch sử kiểm định
-│   │   ├── report.py                    # Trình tạo file báo cáo kỹ thuật PDF
-│   │   ├── crackvision.db               # Cơ sở dữ liệu SQLite kèm bản ghi mẫu
-│   │   └── weights/                     # Thư mục lưu trữ trọng số mô hình
-│   │       └── compact_unet_crack_segmentation.pt (~29.7MB có sẵn)
-│   ├── frontend/                        # Frontend giao diện người dùng
-│   │   ├── index.html                   # Giao diện chính Dark/Light mode
-│   │   ├── style.css                    # Tùy biến CSS hiện đại, Glassmorphism
-│   │   └── script.js                    # Tương tác giao diện, gọi API, Chart.js
-│   ├── run.py                           # Tệp khởi chạy toàn bộ hệ thống
-│   ├── setup_domain.py                  # Cấu hình tên miền nội bộ (crackvision.ai)
+│   │   ├── main.py                      # FastAPI App, REST APIs & Non-blocking Stream
+│   │   ├── models.py                    # 7 kiến trúc DL (SegFormer, U-Net R34, Attention U-Net, DeepCrack, DeepLabV3+, Compact U-Net) + Sobel/Canny
+│   │   ├── utils.py                     # Tiền xử lý, suy luận, overlay & chỉ số sàng lọc d_px
+│   │   ├── database.py                  # CSDL kép SQL Server 2022 + SQLite 3 WAL fallback
+│   │   ├── report.py                    # Trình tạo báo cáo PDF A4 Unicode kèm disclaimer kỹ thuật
+│   │   └── weights/                     # Thư mục lưu trọng số .pth/.pt cục bộ
+│   ├── frontend/                        # Giao diện người dùng Dark/Light mode
+│   │   ├── index.html                   # Giao diện đa tab (Dashboard, Ảnh, Video, Camera, Benchmark, Lịch sử, Giới thiệu)
+│   │   ├── style.css                    # CSS hiện đại, Glassmorphism
+│   │   ├── script.js                    # Tương tác UI, Song ngữ VI/EN, Chart.js, Live Stream
+│   │   └── assets/                      # Biểu đồ 300-DPI & ảnh minh họa benchmark
+│   ├── run.py                           # Khởi chạy toàn bộ hệ thống
 │   └── start_crackvision_ai.bat         # Phím tắt khởi chạy 1-click trên Windows
-├── Model/                               # Dữ liệu xuất từ các thực nghiệm Kaggle
-│   ├── Seg01/                           # Baseline cổ điển (Sobel, Canny, Otsu)
-│   ├── Seg03/                           # Thực nghiệm huấn luyện Compact U-Net
-│   ├── Seg04/                           # Thực nghiệm Transfer Learning DeepLabV3+
-│   └── U_Net_resnet34_512/              # Mô hình tốt nhất (Checkpoints & Biểu đồ)
-├── notebook/                            # Toàn bộ Jupyter Notebooks huấn luyện
-│   ├── seg01-classical-segmentation-foundations.ipynb
-│   ├── seg03-compact-u-net-for-crack-segmentation.ipynb
-│   ├── seg04-transfer-learning-for-crack-semantic-segment.ipynb
-│   └── u-net-resnet34-512.ipynb
-├── image_crack/                         # Tập ảnh vết nứt mẫu phục vụ kiểm thử nhanh
-├── video_crack/                         # Tập video vết nứt mẫu kiểm tra xử lý thời gian thực
-├── download_weights.py                  # Tập lệnh tự động tải trọng số lớn từ GitHub Releases
+├── Model/
+│   ├── benchmark_v2/                    # Kết quả JSON/CSV chuẩn 3-seed & ablation (master_summary_v2.json, table4_ablation_val.csv)
+│   └── U_Net_resnet34_512/              # Biểu đồ & checkpoint đối chứng trước đó
+├── notebook/
+│   └── benchmark_v2/                    # Bộ 3 notebook tái lập chuẩn Kaggle GPU
+│       ├── 00_prepare_splits_and_dedup.ipynb
+│       ├── 01_unified_training_benchmark.ipynb
+│       └── 02_ablation_eval_and_figures.ipynb
+├── scripts/                             # Script tổng hợp thống kê, Welch's t-test & đo độ trễ backend
+│   ├── aggregate_benchmark_v2.py
+│   └── profile_webapp.py
+├── tests/
+│   └── test_system.py                   # Unit tests kiểm tra DB, nạp model, suy luận & FastAPI endpoints
 ├── requirements.txt                     # Danh sách thư viện phụ thuộc Python
 ├── LICENSE                              # Giấy phép MIT
-└── README.md                            # Hướng dẫn chi tiết
+└── README.md                            # Tài liệu hướng dẫn chi tiết
 ```
 
 ---
@@ -117,13 +120,10 @@ cd CrackVision-AI
 ### 2. Thiết lập môi trường ảo Python
 Khuyến nghị sử dụng **Python 3.10, 3.11 hoặc 3.12**:
 ```bash
-# Tạo môi trường ảo
 python -m venv venv
-
-# Kích hoạt trên Windows
+# Windows
 venv\Scripts\activate
-
-# Hoặc kích hoạt trên Linux / macOS
+# Linux / macOS
 source venv/bin/activate
 ```
 
@@ -132,79 +132,52 @@ source venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
+> **Ghi chú về PyTorch**: Nếu máy có GPU NVIDIA (CUDA), cài đặt bản PyTorch CUDA tại [pytorch.org](https://pytorch.org/) để tăng tốc suy luận gấp 20–45 lần so với CPU.
 
-> **Ghi chú về PyTorch**: Nếu máy bạn có card đồ họa NVIDIA (CUDA), bạn có thể cài phiên bản PyTorch CUDA từ trang chủ [pytorch.org](https://pytorch.org/) để tăng tốc độ phân đoạn lên 10-20 lần.
+### 4. Trọng số mô hình (Pretrained Weights)
+Đặt các tệp trọng số `.pth`/`.pt` vào thư mục `demo/backend/weights/` (hoặc tải các checkpoint từ Kaggle Benchmark / [GitHub Releases](https://github.com/dovanminh100104-coder/CrackVision-AI/releases)):
+- `segformer_mit_b2_448_std_seed2024.pth`
+- `unet_resnet34_512.pth`
+- `attention_unet_448_std_seed42.pth`
+- `deepcrack_448_std_seed123.pth`
+- `deeplabv3_finetuned_binary_crack.pth` / `deeplabv3_frozen_backbone_binary_crack.pth`
+- `compact_unet_crack_segmentation.pt`
 
-### 4. Tải trọng số mô hình đầy đủ (Download Pretrained Weights)
-Mô hình nhẹ **Compact U-Net (29.7 MB)** đã được tích hợp sẵn trong repo để bạn có thể chạy thử nghiệm ngay lập tức. Để trải nghiệm mô hình đạt độ chính xác cao nhất (**U-Net ResNet-34 512x512**) và **DeepLabV3+**, bạn chỉ cần chạy lệnh tải tự động:
-
+### 5. Khởi chạy hệ thống & Kiểm thử
 ```bash
-python download_weights.py
-```
+# Chạy unit test kiểm tra hệ thống
+python -m unittest tests/test_system.py -v
 
-*Hoặc bạn có thể tải thủ công các tệp `.pth` từ mục [Releases v1.0.0](https://github.com/dovanminh100104-coder/CrackVision-AI/releases/tag/v1.0.0) và sao chép vào thư mục `demo/backend/weights/`.*
-
-### 5. Khởi chạy hệ thống Demo
-Khởi động máy chủ backend và giao diện web:
-```bash
+# Khởi động máy chủ FastAPI + giao diện web
 python demo/run.py
 ```
-Hoặc trên Windows, nhấp đúp chuột vào tệp:
-```bash
-demo\start_crackvision_ai.bat
-```
-
-Hệ thống sẽ khởi động máy chủ FastAPI tại cổng `8000` và tự động mở trình duyệt web:
-- **Địa chỉ truy cập**: [http://localhost:8000](http://localhost:8000)
+Truy cập ứng dụng tại:
+- **Giao diện Web**: [http://localhost:8000](http://localhost:8000)
 - **Tài liệu API Swagger**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ---
 
-## 🛠 Hướng dẫn sử dụng các tính năng chính (Usage Guide)
+## 🛠 Gợi ý cấu hình sử dụng (Usage Guide)
 
-### 1. Kiểm tra hình ảnh (Single & Batch Image Inspection)
-- Điều hướng đến tab **"Giám định Ảnh"**.
-- Kéo thả hình ảnh bê tông có vết nứt từ máy tính của bạn hoặc chọn các ảnh mẫu có sẵn trong thư mục `image_crack/`.
-- Lựa chọn mô hình:
-  - *U-Net ResNet-34 (Đề xuất)*: Cho kết quả chi tiết và chính xác nhất.
-  - *Compact U-Net*: Thích hợp cho thiết bị cấu hình thấp.
-  - *Canny / Sobel*: So sánh với phương pháp truyền thống.
-- Điều chỉnh ngưỡng nhị phân (Confidence Threshold: `0.3 - 0.7`) và màu sắc đường viền đánh dấu (Đỏ, Xanh lá, Vàng, Neon Cyan).
-- Nhấp **"Bắt đầu phân tích"**: Hệ thống hiển thị ảnh gốc, mặt nạ nhị phân (Binary Mask) và ảnh kết hợp viền nứt (Overlay).
-
-### 2. Kiểm tra Video & Camera trực tiếp (Video Stream & Webcam)
-- Điều hướng đến tab **"Video & Camera"**.
-- Tải lên tệp video mẫu (trong thư mục `video_crack/`) hoặc bấm kích hoạt **Webcam**.
-- Hệ thống áp dụng suy luận khung hình liên tục (Frame-by-frame Inference) và đo lường FPS thời gian thực.
-
-### 3. Xem lịch sử kiểm định & Thống kê (History & Analytics)
-- Bấm vào tab **"Lịch sử kiểm định"** để xem danh sách các lần đo lường trước đó được lưu trữ trong SQLite.
-- Bấm vào biểu tượng con mắt để xem lại chi tiết hình ảnh và thông số kỹ thuật.
-- Lọc theo mức độ nguy hiểm hoặc tìm kiếm theo ID / Mã công trình.
-
-### 4. Kết xuất báo cáo kỹ thuật PDF (Export Inspection Report)
-- Trong bảng chi tiết kết quả hoặc trong bảng lịch sử kiểm định, bấm nút **"Xuất Báo Cáo PDF"**.
-- Hệ thống tự động tạo một tệp PDF chuyên nghiệp chứa:
-  - Thông tin đơn vị kiểm định, ngày giờ, người phụ trách.
-  - Ảnh hiện trường và ảnh viền vết nứt phân đoạn.
-  - Tỷ lệ diện tích nứt, chiều dài ước tính, phân loại rủi ro và khuyến nghị bảo trì.
+- **Phân tích Ảnh tĩnh độ chính xác cao**: Chọn **SegFormer (MiT-B2)** hoặc **U-Net ResNet-34** ở độ phân giải gốc **`448 × 448`**, ngưỡng `0.50`.
+- **Video & Camera trực tiếp**:
+  - Trên máy có **GPU CUDA**: Dùng **U-Net ResNet-34 (`448 × 448`)** đạt tốc độ suy luận GPU `101.6 FPS`.
+  - Trên máy **chỉ có CPU**: Chọn **Compact U-Net** hoặc **U-Net ResNet-34** và hạ độ phân giải xuống **`256 × 256`** để duy trì luồng hình ảnh mượt mà.
+- **Xuất báo cáo PDF**: Trong tab kết quả hoặc Lịch sử kiểm định, bấm **"Xuất Báo Cáo PDF"** để tải báo cáo A4 có ảnh đối chiếu gốc/overlay, chỉ số $d_{\mathrm{px}}$ và khuyến cáo kỹ thuật.
 
 ---
 
-## 🔬 Tập dữ liệu & Huấn luyện (Datasets & Training)
+## 🔬 Tập dữ liệu & Huấn luyện tái lập (Datasets & Reproducibility)
 
-- **Tập dữ liệu sử dụng**: [Kaggle Concrete Crack Segmentation Dataset](https://www.kaggle.com/datasets/lakshaymiddha/crack-segmentation-dataset) bao gồm hàng nghìn ảnh bề mặt bê tông kèm mặt nạ phân đoạn nhị phân chuẩn (Ground Truth).
-- **Hàm mất mát (Loss Function)**: Kết hợp giữa `BCEWithLogitsLoss` và `DiceLoss` giúp giải quyết hiện tượng mất cân bằng lớp nghiêm trọng (pixel vết nứt chiếm tỷ lệ rất nhỏ so với pixel nền bê tông).
-- **Trình tối ưu**: AdamW với Cosine Annealing Learning Rate Scheduler.
-- **Tiền xử lý & Tăng cường dữ liệu (Data Augmentation)**: Random Flip, Random Rotate, ColorJitter, RandomCrop kích thước $512 \times 512$.
-
-Để chạy lại quy trình huấn luyện, bạn có thể mở các tệp Notebook trong thư mục `notebook/` trên Jupyter Lab, Google Colab hoặc Kaggle Notebooks với GPU (Tesla T4 / P100 / A100).
+- **Bộ dữ liệu**: [Crack Segmentation Dataset (12 nguồn, Kaggle)](https://www.kaggle.com/datasets/lakshaymiddha/crack-segmentation-dataset) — kiểm định 11,298 ảnh gốc `448×448`, lọc bỏ 475 ảnh trùng lặp (`dHash 64-bit`, gồm 118 ảnh `Forest` trùng `CFD`) → **10,823 ảnh sạch** (`7,576` Train / `1,623` Val / `1,624` Test) + bộ chia **Source-Holdout** (`8,656` Train / `1,528` Val / `639` Test chưa từng thấy).
+- **Hàm mất mát & Tối ưu**: Kết hợp `BCEWithLogitsLoss + DiceLoss` (kèm khảo sát tỷ trọng và Tversky loss trên tập Validation), bộ tối ưu **AdamW** + `ReduceLROnPlateau` / `CosineAnnealingLR`, đồng nhất ngân sách huấn luyện trên 3 random seeds.
+- Toàn bộ mã nguồn huấn luyện, tạo tập chia chống rò rỉ và vẽ biểu đồ bài báo nằm tại `notebook/benchmark_v2/` và `scripts/`.
 
 ---
 
 ## 👥 Tác giả đề tài (Authors)
 
-Đề tài Khóa luận tốt nghiệp chuyên ngành Kỹ thuật Phần mềm / Trí tuệ Nhân tạo:
+Đề tài Khóa luận tốt nghiệp chuyên ngành **Khoa học máy tính** (Khoa Công nghệ Thông tin – Trường Đại học Công nghiệp TP. Hồ Chí Minh):
 - **Đỗ Văn Minh** (Lead AI Engineer & Backend Developer) - [GitHub: @dovanminh100104-coder](https://github.com/dovanminh100104-coder)
 - **Đỗ Hoàng Minh** (Computer Vision Researcher & Frontend Developer)
 
@@ -212,4 +185,4 @@ Hệ thống sẽ khởi động máy chủ FastAPI tại cổng `8000` và tự
 
 ## 📄 Bản quyền (License)
 
-Dự án được phân phối theo giấy phép **MIT License**. Bạn được toàn quyền sử dụng, sửa đổi và tích hợp vào các dự án học tập, nghiên cứu và thương mại. Xem chi tiết tại [LICENSE](LICENSE).
+Dự án được phân phối theo giấy phép **MIT License**. Xem chi tiết tại [LICENSE](LICENSE).
