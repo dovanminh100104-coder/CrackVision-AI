@@ -47,6 +47,44 @@ Dự án được xây dựng trọn gói từ quy trình thực nghiệm tái l
 
 ---
 
+## 🧩 Chi tiết các phân hệ chức năng (System Modules & Capabilities)
+
+Ứng dụng web **CrackVision Pro** gồm **7 phân hệ trực quan** cùng thanh cấu hình linh hoạt ở cột bên trái:
+
+| STT | Phân hệ / Tab | Chức năng chi tiết |
+| :-: | :--- | :--- |
+| **1** | **Tổng Quan Dashboard** | Theo dõi tổng số phiên kiểm định, diện tích hư hại tích lũy, mật độ nứt trung bình, trạng thái CSDL (**SQL Server 2022 / SQLite WAL**), phần cứng suy luận thực tế (**CPU / NVIDIA CUDA**), biểu đồ Donut phân bố mức sàng lọc $d_{\mathrm{px}}$, biểu đồ xu hướng theo thời gian và biểu đồ Radar 5 trục so sánh 3 kiến trúc dẫn đầu (**SegFormer MiT-B2**, **U-Net ResNet-34**, **DeepLabV3+ FT**). |
+| **2** | **Phân Tích Ảnh Tĩnh** | Kéo-thả ảnh hiện trường (tối đa 20 MB) hoặc dùng ảnh bê tông mẫu; tùy chọn mô hình, độ phân giải (`256–512 px`, mặc định `448×448` gốc), ngưỡng cắt (`0.10–0.90`), màu phủ & độ trong suốt overlay; xem đối chiếu **Ảnh gốc / Mặt nạ Mask / Phủ màu Overlay** bằng thanh trượt màn che (Curtain Slider). |
+| **3** | **Phân Tích Video** | Tải lên tệp video công trình (MP4/AVI), chạy phân đoạn liên tục từng khung hình qua worker thread không chặn event loop (`asyncio.to_thread`), hiển thị tốc độ FPS thực tế, mật độ nứt $d_{\mathrm{px}}$ (%) và cho phép chụp lưu khung hình nghi vấn. |
+| **4** | **Camera Trực Tiếp** | Kết nối trực tiếp Webcam / Camera giám sát hiện trường, hiển thị song song luồng gốc và luồng phân đoạn AI overlay thời gian thực, hỗ trợ tạm dừng, chụp ảnh & phân tích chi tiết. |
+| **5** | **So Sánh Mô Hình (Benchmark)** | Hiển thị bảng đối chiếu đầy đủ **7 phương pháp đồng chuẩn 3-seed (`448×448`)** với Global IoU, Global Dice, clDice, 2px-F1, FPS, độ trễ (ms), VRAM, biểu đồ cột tương tác (Chart.js) và khuyến nghị chọn mô hình theo bài toán (Ảnh tĩnh vs Video/Camera). |
+| **6** | **Lịch Sử Kiểm Định & Báo Cáo** | Lưu trữ tự động mọi phiên kiểm tra vào **SQL Server / SQLite**, lọc theo nguồn (Ảnh/Video/Camera) & cấp độ sàng lọc $d_{\mathrm{px}}$, tìm kiếm theo mã phiên, xem lại ảnh gốc/overlay, **xuất bảng Excel/CSV** và **xuất báo cáo kỹ thuật PDF chuẩn A4**. |
+| **7** | **Giới Thiệu & Cấu Hình Mở Rộng** | Tóm tắt mục tiêu khóa luận, quy trình 4 giai đoạn, bảng thực nghiệm Bảng I; hỗ trợ **nạp tệp trọng số `.pth`/`.pt` tùy chỉnh** trực tiếp từ giao diện, chuyển đổi **Song ngữ Việt – Anh**, **Chế độ Sáng/Tối** và 5 bảng màu chủ đạo. |
+
+---
+
+## 🖼️ Hình ảnh minh họa dự án (Visual Showcase)
+
+### 1. So sánh trực quan chất lượng phân đoạn trên cùng vết nứt bề mặt
+| 1. Ảnh gốc bề mặt | 2. U-Net ResNet-34 (Real-Time) | 3. DeepLabV3+ (R50 FT) | 4. Compact U-Net (Scratch) | 5. Sobel + Otsu (Cổ điển) |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Ảnh gốc](demo/frontend/assets/bench_orig.jpg) | ![U-Net ResNet-34](demo/frontend/assets/bench_resunet34.jpg) | ![DeepLabV3+](demo/frontend/assets/bench_deeplab.jpg) | ![Compact U-Net](demo/frontend/assets/bench_unet.jpg) | ![Sobel Otsu](demo/frontend/assets/bench_sobel.jpg) |
+
+### 2. Kết quả phân tích ảnh thực tế & Đối chiếu trên tập kiểm thử
+| Kết quả phân tích & Overlay trong CrackVision Pro | Đối chiếu Ảnh gốc – Ground Truth – Dự đoán |
+| :---: | :---: |
+| ![Kết quả phân tích thực tế](demo/frontend/assets/real_image_analysis_result.jpg) | ![Dự đoán trên tập kiểm thử](Model/U_Net_resnet34_512/checkpoints/predictions_test_vn.png) |
+
+### 3. Minh họa luồng xử lý Video Telemetry & Đánh giá đa nguồn dữ liệu
+| Luồng Video Real-Time (U-Net) | So sánh đánh đổi tốc độ khung hình |
+| :---: | :---: |
+| ![Video U-Net](demo/frontend/assets/bench_video_unet.jpg) | ![Video DeepLab](demo/frontend/assets/bench_video_deeplab.jpg) |
+
+### 4. Phân tích chi tiết theo 9 nguồn dữ liệu & Khảo sát hàm mất mát (Ablation Study)
+![Per-Source & Loss Ablation](demo/frontend/assets/fig3_persource_and_ablation.png)
+
+---
+
 ## 📊 Kết quả thực nghiệm đồng chuẩn 3-Seed (Benchmark & Results)
 
 Đánh giá đồng chuẩn **3 random seeds** trên **1,624 ảnh kiểm thử đã khử trùng lặp** (12 nguồn, độ phân giải gốc `448×448`, đo tốc độ/VRAM trên cùng 1 GPU NVIDIA T4 AMP FP16). Toàn bộ chỉ số Global Micro thỏa mãn chính xác $\text{Dice} = \frac{2\,\text{IoU}}{1+\text{IoU}} = \frac{2PR}{P+R}$:
