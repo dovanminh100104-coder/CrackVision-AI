@@ -74,6 +74,75 @@ class CompactUNet(nn.Module):
         x = self.u0(x, x0)
         return self.out(x)
 
+class AttentionGate(nn.Module):
+    """Attention Gate matching 01_unified_training_benchmark.ipynb."""
+    def __init__(self, F_g, F_l, F_int):
+        super().__init__()
+        self.W_g = nn.Sequential(nn.Conv2d(F_g, F_int, 1, bias=False), nn.BatchNorm2d(F_int))
+        self.W_x = nn.Sequential(nn.Conv2d(F_l, F_int, 1, bias=False), nn.BatchNorm2d(F_int))
+        self.psi = nn.Sequential(nn.Conv2d(F_int, 1, 1, bias=False), nn.BatchNorm2d(1), nn.Sigmoid())
+        self.relu = nn.ReLU(inplace=True)
+
+    def forward(self, g, x):
+        psi = self.psi(self.relu(self.W_g(g) + self.W_x(x)))
+        return x * psi
+
+class AttentionUNet(nn.Module):
+    """Attention U-Net (Oktay et al., 2018) with ResNet-34 encoder matching Kaggle benchmark_v2."""
+    def __init__(self):
+        super().__init__()
+        self.encoder = smp.encoders.get_encoder("resnet34", in_channels=3, depth=5, weights=None)
+        chs = self.encoder.out_channels  # [3, 64, 64, 128, 256, 512]
+        self.up4 = nn.ConvTranspose2d(chs[5], 256, 2, stride=2); self.ag4 = AttentionGate(256, chs[4], 128); self.c4 = DoubleConv(256 + chs[4], 256)
+        self.up3 = nn.ConvTranspose2d(256, 128, 2, stride=2);    self.ag3 = AttentionGate(128, chs[3], 64);  self.c3 = DoubleConv(128 + chs[3], 128)
+        self.up2 = nn.ConvTranspose2d(128, 64, 2, stride=2);     self.ag2 = AttentionGate(64, chs[2], 32);   self.c2 = DoubleConv(64 + chs[2], 64)
+        self.up1 = nn.ConvTranspose2d(64, 64, 2, stride=2);      self.ag1 = AttentionGate(64, chs[1], 32);   self.c1 = DoubleConv(64 + chs[1], 64)
+        self.final_up = nn.ConvTranspose2d(64, 32, 2, stride=2)
+        self.out = nn.Conv2d(32, 1, 1)
+
+    def _dec(self, up, ag, conv, x, skip):
+        g = up(x)
+        if g.shape[2:] != skip.shape[2:]:
+            g = F.interpolate(g, size=skip.shape[2:], mode="bilinear", align_corners=False)
+        s = ag(g, skip)
+        return conv(torch.cat([g, s], dim=1))
+
+    def forward(self, x):
+        feats = self.encoder(x)
+        d = self._dec(self.up4, self.ag4, self.c4, feats[5], feats[4])
+        d = self._dec(self.up3, self.ag3, self.c3, d, feats[3])
+        d = self._dec(self.up2, self.ag2, self.c2, d, feats[2])
+        d = self._dec(self.up1, self.ag1, self.c1, d, feats[1])
+        d = self.final_up(d)
+        if d.shape[2:] != x.shape[2:]:
+            d = F.interpolate(d, size=x.shape[2:], mode="bilinear", align_corners=False)
+        return self.out(d)
+
+class DeepCrackNet(nn.Module):
+    """DeepCrack Multi-Scale Deeply Supervised Fusion Network (VGG16-BN) matching Kaggle benchmark_v2."""
+    def __init__(self):
+        super().__init__()
+        self.encoder = smp.encoders.get_encoder("vgg16_bn", in_channels=3, depth=5, weights=None)
+        chs = self.encoder.out_channels  # [3, 64, 128, 256, 512, 512]
+        self.side1 = nn.Conv2d(chs[1], 1, 1)
+        self.side2 = nn.Conv2d(chs[2], 1, 1)
+        self.side3 = nn.Conv2d(chs[3], 1, 1)
+        self.side4 = nn.Conv2d(chs[4], 1, 1)
+        self.side5 = nn.Conv2d(chs[5], 1, 1)
+        self.fuse = nn.Conv2d(5, 1, 1)
+
+    def forward(self, x):
+        H, W = x.shape[2:]
+        feats = self.encoder(x)
+        sides = [
+            F.interpolate(self.side1(feats[1]), (H, W), mode="bilinear", align_corners=False),
+            F.interpolate(self.side2(feats[2]), (H, W), mode="bilinear", align_corners=False),
+            F.interpolate(self.side3(feats[3]), (H, W), mode="bilinear", align_corners=False),
+            F.interpolate(self.side4(feats[4]), (H, W), mode="bilinear", align_corners=False),
+            F.interpolate(self.side5(feats[5]), (H, W), mode="bilinear", align_corners=False),
+        ]
+        return self.fuse(torch.cat(sides, dim=1))
+
 def build_deeplab_binary(weights_path=None, device="cpu"):
     """Build DeepLabV3-ResNet50 with binary crack segmentation head matching Seg04 Notebook."""
     from torchvision.models.segmentation import deeplabv3_resnet50
@@ -112,6 +181,12 @@ def get_deep_learning_model(model_key, device, custom_weights=None):
         canonical_key = "deeplabv3_frozen"
     elif model_key in ["deeplabv3_finetuned", "deeplabv3plus", "deeplabv3", "deeplab", "deeplabv3plus_finetuned"]:
         canonical_key = "deeplabv3_finetuned"
+    elif model_key in ["segformer_mit_b2", "segformer"]:
+        canonical_key = "segformer_mit_b2"
+    elif model_key in ["attention_unet", "attention_unet_r34"]:
+        canonical_key = "attention_unet"
+    elif model_key in ["deepcrack", "deepcrack_vgg16"]:
+        canonical_key = "deepcrack"
     else:
         canonical_key = model_key
 
@@ -131,6 +206,12 @@ def get_deep_learning_model(model_key, device, custom_weights=None):
                          glob.glob(os.path.join(weights_dir, "*resunet*.pt*")) + \
                          glob.glob(os.path.join(root_model_dir, "best_model_epoch059_iou0.5981.pth")) + \
                          glob.glob(os.path.join(root_model_dir, "*.pth"))
+        elif canonical_key == "segformer_mit_b2":
+            candidates = glob.glob(os.path.join(weights_dir, "*segformer*.pt*"))
+        elif canonical_key == "attention_unet":
+            candidates = glob.glob(os.path.join(weights_dir, "*attention_unet*.pt*"))
+        elif canonical_key == "deepcrack":
+            candidates = glob.glob(os.path.join(weights_dir, "*deepcrack*.pt*"))
         else:
             candidates = []
 
@@ -186,6 +267,47 @@ def get_deep_learning_model(model_key, device, custom_weights=None):
                 print(f"[U-Net ResNet34 512] Successfully loaded trained weights: {weights_to_load}")
             except Exception as e:
                 print(f"[U-Net ResNet34 512] Error loading weights: {e}")
+    elif canonical_key == "segformer_mit_b2":
+        if SMP_AVAILABLE:
+            model = smp.Segformer(encoder_name="mit_b2", encoder_weights=None, in_channels=3, classes=1)
+        else:
+            model = CompactUNet(in_channels=3, out_channels=1, base=32)
+        if weights_to_load and os.path.exists(weights_to_load):
+            try:
+                ckpt = torch.load(weights_to_load, map_location=device)
+                sd = ckpt["model_state_dict"] if (isinstance(ckpt, dict) and "model_state_dict" in ckpt) else ckpt
+                model.load_state_dict(sd, strict=True if SMP_AVAILABLE else False)
+                print(f"[SegFormer MiT-B2] Successfully loaded trained weights: {weights_to_load}")
+            except Exception as e:
+                print(f"[SegFormer MiT-B2] Error loading weights: {e}")
+
+    elif canonical_key == "attention_unet":
+        if SMP_AVAILABLE:
+            model = AttentionUNet()
+        else:
+            model = CompactUNet(in_channels=3, out_channels=1, base=32)
+        if weights_to_load and os.path.exists(weights_to_load):
+            try:
+                ckpt = torch.load(weights_to_load, map_location=device)
+                sd = ckpt["model_state_dict"] if (isinstance(ckpt, dict) and "model_state_dict" in ckpt) else ckpt
+                model.load_state_dict(sd, strict=True if SMP_AVAILABLE else False)
+                print(f"[Attention U-Net R34] Successfully loaded trained weights: {weights_to_load}")
+            except Exception as e:
+                print(f"[Attention U-Net R34] Error loading weights: {e}")
+
+    elif canonical_key == "deepcrack":
+        if SMP_AVAILABLE:
+            model = DeepCrackNet()
+        else:
+            model = CompactUNet(in_channels=3, out_channels=1, base=32)
+        if weights_to_load and os.path.exists(weights_to_load):
+            try:
+                ckpt = torch.load(weights_to_load, map_location=device)
+                sd = ckpt["model_state_dict"] if (isinstance(ckpt, dict) and "model_state_dict" in ckpt) else ckpt
+                model.load_state_dict(sd, strict=True if SMP_AVAILABLE else False)
+                print(f"[DeepCrack VGG16-BN] Successfully loaded trained weights: {weights_to_load}")
+            except Exception as e:
+                print(f"[DeepCrack VGG16-BN] Error loading weights: {e}")
     else:
         model = CompactUNet(in_channels=3, out_channels=1, base=32)
 

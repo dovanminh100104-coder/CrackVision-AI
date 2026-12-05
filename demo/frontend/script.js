@@ -10,19 +10,22 @@ document.addEventListener('DOMContentLoaded', () => {
             select_accent_color: "Màu sắc chủ đạo",
             theme_dark: "Giao diện Tối",
             theme_light: "Giao diện Sáng",
-            gpu_system: "Hệ Thống GPU:",
-            gpu_status: "Tốc Độ Cao (NVIDIA CUDA)",
-            weights_status_badge: "Trọng số Kaggle Seg03, Seg04 & U-Net ResNet-34 (512x512) đã nạp",
+            gpu_system: "Phần Cứng Suy Luận:",
+            gpu_status: "Đang kiểm tra...",
+            weights_status_badge: "Trọng số Kaggle 448×448 Native (7 Mô hình) đã nạp",
             sec1_title: "Cấu hình mô hình",
             lbl_algo_group: "Nhóm thuật toán",
             opt_algo_dl: "Học sâu (Deep Learning Segmentation)",
             opt_algo_classical: "Xử lý ảnh cổ điển (Classical Vision)",
             lbl_model_arch: "Kiến trúc mô hình",
-            opt_unet_resnet34_512: "U-Net ResNet-34 (512x512 - Đề xuất)",
-            opt_deeplabv3_finetuned: "DeepLabV3+ (Fine-Tuned)",
-            opt_deeplabv3_frozen: "DeepLabV3+ (Frozen Backbone)",
-            opt_deeplabv3plus: "DeepLabV3+ (Fine-Tuned)",
-            opt_compact_unet: "Compact U-Net (Seg03 Scratch)",
+            opt_unet_resnet34_512: "U-Net ResNet-34 (448×448 Native — Real-Time)",
+            opt_segformer_mit_b2: "SegFormer (MiT-B2 — Chính xác nhất)",
+            opt_attention_unet: "Attention U-Net (ResNet-34)",
+            opt_deepcrack: "DeepCrack (VGG16-BN)",
+            opt_deeplabv3_finetuned: "DeepLabV3+ (ResNet-50 Fine-Tuned)",
+            opt_deeplabv3_frozen: "DeepLabV3+ (ResNet-50 Frozen)",
+            opt_deeplabv3plus: "DeepLabV3+ (ResNet-50 Fine-Tuned)",
+            opt_compact_unet: "Compact U-Net (Scratch)",
             lbl_classical_algo: "Thuật toán truyền thống",
             opt_sobel: "Toán tử Sobel + Phân ngưỡng Otsu",
             opt_canny: "Lọc cạnh Canny + Phân ngưỡng Otsu",
@@ -42,38 +45,38 @@ document.addEventListener('DOMContentLoaded', () => {
             btn_refresh_dashboard: "Cập Nhật Số Liệu",
             scanner_live_badge: "MÔ PHỎNG QUÉT VẾT NỨT HIỆN TRƯỜNG",
             scanner_title: "Hệ Thống Quét Laser Phân Đoạn & Khoanh Vùng Vết Nứt Tự Động",
-            scanner_desc: "Mô phỏng luồng suy luận quang học của U-Net ResNet-34 độ phân giải 512×512, bắt trọn vi nứt tế vi dưới 0.20mm.",
+            scanner_desc: "Minh họa trực quan quy trình phân đoạn vết nứt của U-Net ResNet-34 ở độ phân giải gốc 448×448 (59.69% Global IoU, 101.6 FPS trên T4 GPU).",
             scan_mode_all: "Toàn Diện",
             scan_mode_mask: "Mặt Nạ Mask",
             scan_mode_stress: "Ứng Suất",
             dash_kpi_total: "Tổng Lượt Kiểm Định",
             dash_kpi_total_sub: "Đồng bộ hai chiều SQL Server",
-            dash_kpi_model: "Mô Hình Đề Xuất Luận Văn",
+            dash_kpi_model: "Mô Hình Triển Khai Chính",
             dash_kpi_fps: "Tốc Độ Suy Luận GPU",
-            dash_kpi_fps_sub: "Độ trễ 28.9 ms (Vượt chuẩn 30 FPS)",
+            dash_kpi_fps_sub: "Độ trễ 9.8 ms trên T4 GPU (0.65 GB VRAM)",
             dash_kpi_area: "Diện Tích Hư Hại Tích Lũy",
             dash_kpi_area_sub: "Tổng diện tích vết nứt bề mặt",
             dash_kpi_ratio: "Mật Độ Nứt Trung Bình",
             dash_kpi_dataset: "Bộ Dữ Liệu Thực Nghiệm",
-            dash_kpi_dataset_sub: "Crack Segmentation Dataset (Kaggle)",
+            dash_kpi_dataset_sub: "10.823 ảnh sạch (lọc 475 ảnh trùng từ 11.298)",
             dash_chart_risk_title: "Phân Bố Mức Độ Rủi Ro Kết Cấu",
-            dash_chart_risk_sub: "Tỷ lệ các phiên kiểm định theo cấp độ nguy cơ (An toàn, Cảnh báo, Nguy hiểm)",
+            dash_chart_risk_sub: "Tỷ lệ các phiên kiểm định theo cấp độ sàng lọc thị giác d_px (Thấp, Trung bình, Cao)",
             dash_chart_trend_title: "Diễn Biến Mật Độ Vết Nứt Qua Các Phiên",
             dash_chart_trend_sub: "Mật độ khuyết tật (%) và thời gian xử lý AI (ms) của các đợt kiểm định gần đây",
-            dash_chart_radar_title: "Đối Sánh Đa Tiêu Chí 3 Kiến Trúc Mô Hình",
-            dash_chart_radar_sub: "So sánh U-Net ResNet-34 vs DeepLabV3+ vs Compact U-Net trên 5 trục kỹ thuật",
+            dash_chart_radar_title: "Đối Sánh Đa Tiêu Chí 3 Kiến Trúc Dẫn Đầu (448×448)",
+            dash_chart_radar_sub: "So sánh SegFormer MiT-B2 vs U-Net ResNet-34 vs DeepLabV3+ FT trên 5 trục kỹ thuật",
             dash_chart_source_title: "Cơ Cấu Phương Thức Kiểm Định",
             dash_chart_source_sub: "Phân bố số lượng kiểm tra giữa Ảnh tĩnh, Video công trình và Camera trực tiếp",
             dash_feed_title: "Hoạt Động Kiểm Định Vừa Thực Hiện",
             dash_feed_sub: "5 bản ghi kiểm định kết cấu mới nhất được lưu trong cơ sở dữ liệu",
             dash_btn_view_history: "Xem Tất Cả Trong Tab Lịch Sử",
             dash_timeline_tag: "Thời gian thực",
-            pillar1_title: "Độ Phân Giải 512×512 Native",
-            pillar1_desc: "Bảo toàn nguyên vẹn nhánh nứt tế vi dưới 0.2mm, tránh thất thoát thông tin biên khi resize về 256×256.",
+            pillar1_title: "Độ Phân Giải Gốc 448×448 Native",
+            pillar1_desc: "100% ảnh dữ liệu có kích thước gốc 448×448; thử nghiệm Validation xác nhận 448×448 vượt trội cả 256×256 và 512×512 phóng đại.",
             pillar2_title: "Hàm Mất Mát Kết Hợp BCE + Dice",
-            pillar2_desc: "Giải quyết triệt để mất cân bằng mẫu cực đoan khi điểm ảnh vết nứt chỉ chiếm 1% - 5% tổng bề mặt bê tông.",
+            pillar2_desc: "Giải quyết mất cân bằng lớp cực đoan khi điểm ảnh vết nứt chỉ chiếm 1% - 5% bề mặt, kết hợp tinh chỉnh ngưỡng theo từng loss.",
             pillar3_title: "Encoder Residual ResNet-34",
-            pillar3_desc: "Tận dụng trọng số tiền huấn luyện ImageNet và đường tắt Skip Connections, hội tụ mượt mà đạt mIoU 58.39%.",
+            pillar3_desc: "Đạt 59.69 ± 0.45% Global IoU ở 448×448 với 101.6 FPS trên T4 GPU (nhanh gấp 2.9× SegFormer MiT-B2).",
             pillar4_title: "Cơ Sở Dữ Liệu Kép Công Nghiệp",
             pillar4_desc: "Hỗ trợ Microsoft SQL Server 2022 (SSMS) phục vụ giám định doanh nghiệp kết hợp bộ nhớ đệm SQLite cục bộ.",
             tab_image: "Phân Tích Ảnh",
@@ -152,23 +155,23 @@ document.addEventListener('DOMContentLoaded', () => {
             bench_filter_image: "Chuyên Phân Tích Ảnh",
             bench_filter_video: "Chuyên Phân Tích Video",
             rec_badge_image: "TỐI ƯU NHẤT CHO ẢNH TĨNH",
-            rec_image_summary: "Khuyên dùng khi lập báo cáo thẩm định hồ sơ công trình, cần đo đạc diện tích nứt (m²) chính xác tuyệt đối và phát hiện các đường nứt vi mô cực mảnh (< 0.2mm).",
-            rec_img_point1_title: "Độ sắc nét & mIoU cao nhất (61.2% / Dice 75.9%):",
-            rec_img_point1_desc: "Mô-đun ASPP với các lớp tích chập mở rộng (Dilated Convolutions) trích xuất đặc trưng đa tỷ lệ, tái hiện toàn vẹn mạng lưới nứt phức tạp không bị đứt đoạn.",
-            rec_img_point2_title: "Hạn chế khi chạy Video:",
-            rec_img_point2_desc: "Tốc độ ~28.6 FPS, tiêu hao VRAM lớn (40.1M params). Nếu quay quét camera nhanh trên phần cứng trung bình sẽ xảy ra hiện tượng trễ khung hình.",
-            tag_legal_audit: "Hồ Sơ Pháp Lý Kiểm Định",
-            tag_precise_area: "Đo Diện Tích m² Chuẩn Xác",
-            rec_badge_video: "TỐI ƯU NHẤT CHO VIDEO & CAMERA",
-            rec_video_summary: "Khuyên dùng khi khảo sát hiện trường trực tiếp, bay Drone quét dọc bề mặt dầm cầu, trụ bê tông cao tầng hoặc livestream camera kiểm tra liên tục không giật lag.",
-            rec_vid_point1_title: "Tốc độ thời gian thực vượt trội (42.5 FPS / Độ trễ 23.5ms):",
-            rec_vid_point1_desc: "Kiến trúc Encoder-Decoder đối xứng tinh gọn, dung lượng nhẹ, xử lý tức thời từng khung hình mà không gây đầy bộ đệm (frame backlog).",
+            rec_image_summary: "Khuyên dùng cho phân tích ảnh tĩnh đòi hỏi độ chính xác phân đoạn và độ liên tục hình thái vết nứt (clDice / 2px-F1) cao nhất.",
+            rec_img_point1_title: "Global IoU & clDice cao nhất (60.94 ± 0.21% / clDice 79.10%):",
+            rec_img_point1_desc: "Kiến trúc Transformer phân cấp (SegFormer MiT-B2) vượt trội có ý nghĩa thống kê so với U-Net R34 (p = 0.0247) và DeepLabV3+ FT (p = 0.0093).",
+            rec_img_point2_title: "Đánh đổi tốc độ trên GPU:",
+            rec_img_point2_desc: "SegFormer đạt 34.8 FPS (28.8 ms) và DeepLabV3+ FT đạt 44.5 FPS (22.5 ms) trên T4 GPU, chậm hơn 2.3–2.9× so với U-Net ResNet-34.",
+            tag_legal_audit: "Phân Tích Ảnh Tĩnh Chi Tiết",
+            tag_precise_area: "Bảo Toàn Hình Thái (clDice)",
+            rec_badge_video: "ĐIỂM PARETO THỜI GIAN THỰC",
+            rec_video_summary: "Điểm Pareto tối ưu cho triển khai thời gian thực trong CrackVision Pro: kết hợp độ chính xác cao (59.69% IoU) và tốc độ 101.6 FPS trên T4 GPU.",
+            rec_vid_point1_title: "Tốc độ thời gian thực vượt trội (101.6 FPS / Độ trễ 9.84 ms):",
+            rec_vid_point1_desc: "Nhanh gấp 2.9× SegFormer MiT-B2 và chỉ dùng 0.65 GB VRAM ở độ phân giải gốc 448×448 (AMP FP16).",
             rec_vid_point2_title: "Đánh đổi kỹ thuật (Trade-off):",
-            rec_vid_point2_desc: "Độ nét biên đạt mIoU 54.5%, đủ tin cậy để khoanh vùng hư hại tức thời khi di chuyển, nhưng các mao mạch vi nứt cực mảnh đôi khi có thể bị gián đoạn nhẹ.",
-            tag_drone_inspection: "Khảo Sát Drone Công Trình",
-            tag_realtime_stream: "Giám Sát Hiện Trường Trực Tiếp",
-            bench_table_title: "Bảng Đối Sánh Chi Tiết Toàn Diện 5 Mô Hình",
-            bench_table_desc: "So sánh trực tiếp điểm số phù hợp cho Ảnh vs Video, độ chính xác phân đoạn, độ trễ suy luận và số lượng tham số.",
+            rec_vid_point2_desc: "Đạt Global IoU 59.69 ± 0.45%, Dice 74.76% và 2px-F1 86.79% — chỉ kém SegFormer 1.25 pp IoU trong khi nhanh gần gấp 3 lần.",
+            tag_drone_inspection: "Khảo Sát Video & Camera",
+            tag_realtime_stream: "Suy Luận Real-Time 101.6 FPS",
+            bench_table_title: "Bảng Đối Sánh Chi Tiết Toàn Diện 7 Phương Pháp (3-Seed, 448×448)",
+            bench_table_desc: "Đánh giá đồng chuẩn 3 hạt giống ngẫu nhiên trên 1,624 ảnh kiểm thử đã khử trùng lặp (độ phân giải gốc 448×448, T4 GPU AMP FP16).",
             th_model: "Mô Hình",
             th_suitability_img: "Phù Hợp Phân Tích Ảnh",
             th_suitability_vid: "Phù Hợp Phân Tích Video",
@@ -253,19 +256,22 @@ document.addEventListener('DOMContentLoaded', () => {
             select_accent_color: "Theme Accent Color",
             theme_dark: "Dark Mode",
             theme_light: "Light Mode",
-            gpu_system: "GPU System:",
-            gpu_status: "High Performance (NVIDIA CUDA)",
-            weights_status_badge: "Kaggle Seg03, Seg04 & U-Net ResNet-34 (512x512) Weights Loaded",
+            gpu_system: "Runtime Device:",
+            gpu_status: "Checking...",
+            weights_status_badge: "Kaggle 448×448 Native Weights (7 Models) Loaded",
             sec1_title: "Model Configuration",
             lbl_algo_group: "Algorithm Group",
             opt_algo_dl: "Deep Learning Segmentation",
             opt_algo_classical: "Classical Vision",
             lbl_model_arch: "Model Architecture",
-            opt_unet_resnet34_512: "U-Net ResNet-34 (512x512 - Proposed)",
-            opt_deeplabv3_finetuned: "DeepLabV3+ (Fine-Tuned)",
-            opt_deeplabv3_frozen: "DeepLabV3+ (Frozen Backbone)",
-            opt_deeplabv3plus: "DeepLabV3+ (Fine-Tuned)",
-            opt_compact_unet: "Compact U-Net (Seg03 Scratch)",
+            opt_unet_resnet34_512: "U-Net ResNet-34 (448×448 Native — Real-Time)",
+            opt_segformer_mit_b2: "SegFormer (MiT-B2 — Top Accuracy)",
+            opt_attention_unet: "Attention U-Net (ResNet-34)",
+            opt_deepcrack: "DeepCrack (VGG16-BN)",
+            opt_deeplabv3_finetuned: "DeepLabV3+ (ResNet-50 Fine-Tuned)",
+            opt_deeplabv3_frozen: "DeepLabV3+ (ResNet-50 Frozen)",
+            opt_deeplabv3plus: "DeepLabV3+ (ResNet-50 Fine-Tuned)",
+            opt_compact_unet: "Compact U-Net (Scratch)",
             lbl_classical_algo: "Traditional Method",
             opt_sobel: "Sobel Operator + Otsu Threshold",
             opt_canny: "Canny Edge Detection + Otsu",
@@ -285,38 +291,38 @@ document.addEventListener('DOMContentLoaded', () => {
             btn_refresh_dashboard: "Refresh Metrics",
             scanner_live_badge: "FIELD CRACK SCANNING SIMULATION",
             scanner_title: "Laser Defect Scanner & Automated Crack Bounding System",
-            scanner_desc: "Real-time optical inference stream of U-Net ResNet-34 at 512×512 resolution, capturing micro-cracks under 0.20mm.",
+            scanner_desc: "Visual simulation of U-Net ResNet-34 crack segmentation at native 448×448 resolution (59.69% Global IoU, 101.6 FPS on T4 GPU).",
             scan_mode_all: "Full Stream",
             scan_mode_mask: "AI Mask Only",
             scan_mode_stress: "Stress Field",
             dash_kpi_total: "Total Structural Audits",
             dash_kpi_total_sub: "Two-way SQL Server sync",
-            dash_kpi_model: "Proposed Primary Model",
+            dash_kpi_model: "Primary Deployed Model",
             dash_kpi_fps: "GPU Inference Speed",
-            dash_kpi_fps_sub: "Latency 28.9 ms (Exceeds 30 FPS standard)",
+            dash_kpi_fps_sub: "Latency 9.8 ms on T4 GPU (0.65 GB VRAM)",
             dash_kpi_area: "Accumulated Defect Area",
             dash_kpi_area_sub: "Total surface crack damage area",
             dash_kpi_ratio: "Average Crack Density",
             dash_kpi_dataset: "Experimental Dataset",
-            dash_kpi_dataset_sub: "Crack Segmentation Dataset (Kaggle)",
-            dash_chart_risk_title: "Structural Risk Level Distribution",
-            dash_chart_risk_sub: "Percentage of audits by severity (Safe, Warning, Critical)",
+            dash_kpi_dataset_sub: "10,823 clean images (475 duplicates removed)",
+            dash_chart_risk_title: "Visual Screening Tier Distribution",
+            dash_chart_risk_sub: "Percentage of audits by operational pixel-density tier d_px (Low, Medium, High)",
             dash_chart_trend_title: "Crack Density Progression Timeline",
             dash_chart_trend_sub: "Defect ratio (%) and AI latency (ms) of recent inspection runs",
-            dash_chart_radar_title: "Multi-Criteria Radar Evaluation of Models",
-            dash_chart_radar_sub: "Comparing U-Net ResNet-34 vs DeepLabV3+ vs Compact U-Net across 5 criteria",
+            dash_chart_radar_title: "Multi-Criteria Radar of Top 3 Models (448×448)",
+            dash_chart_radar_sub: "Comparing SegFormer MiT-B2 vs U-Net ResNet-34 vs DeepLabV3+ FT across 5 axes",
             dash_chart_source_title: "Inspection Modality Breakdown",
             dash_chart_source_sub: "Distribution between Static Images, Video Streams, and Live Camera",
             dash_feed_title: "Recent Inspection Activity Feed",
             dash_feed_sub: "5 latest structural audit records stored in relational SQL database",
             dash_btn_view_history: "View All In History Tab",
             dash_timeline_tag: "Real-Time",
-            pillar1_title: "Native 512×512 Resolution",
-            pillar1_desc: "Faithfully preserves micro-cracks under 0.2mm, preventing boundary loss caused by downscaling to 256×256.",
+            pillar1_title: "Native 448×448 Resolution",
+            pillar1_desc: "100% of dataset images share native 448×448 resolution; validation ablations confirm 448×448 outperforms both 256×256 and upscaled 512×512.",
             pillar2_title: "Hybrid BCE + Dice Loss",
-            pillar2_desc: "Effectively tackles severe class imbalance where crack pixels occupy only 1% - 5% of the concrete surface.",
+            pillar2_desc: "Addresses severe class imbalance where crack pixels occupy only 1%–5% of the surface, paired with per-loss threshold tuning.",
             pillar3_title: "Residual ResNet-34 Encoder",
-            pillar3_desc: "Leverages ImageNet pre-training and skip connections, converging smoothly to achieve 58.39% mIoU.",
+            pillar3_desc: "Achieves 59.69 ± 0.45% Global IoU at 448×448 with 101.6 FPS on T4 GPU (2.9× faster than SegFormer MiT-B2).",
             pillar4_title: "Industrial Dual Database Engine",
             pillar4_desc: "Supports Microsoft SQL Server 2022 (SSMS) for enterprise reporting paired with local SQLite caching.",
             tab_image: "Image Analysis",
@@ -397,21 +403,21 @@ document.addEventListener('DOMContentLoaded', () => {
             rec_badge_image: "TOP CHOICE FOR STATIC PHOTO AUDITS",
             rec_image_summary: "Recommended for formal structural safety audit reports requiring millimeter-accurate defect area (m²) calculations and sub-millimeter (< 0.2mm) micro-crack mapping.",
             rec_img_point1_title: "Highest Fidelity & mIoU (61.2% / Dice 75.9%):",
-            rec_img_point1_desc: "ASPP module with dilated multi-scale convolutions captures intricate crack topologies without fragmentation.",
-            rec_img_point2_title: "Video Limitation:",
-            rec_img_point2_desc: "Runs at ~28.6 FPS with heavier VRAM footprint (40.1M params). Fast camera panning on midrange hardware may introduce frame lag.",
-            tag_legal_audit: "Official Structural Audit",
-            tag_precise_area: "Exact Area Calculation (m²)",
-            rec_badge_video: "TOP CHOICE FOR REAL-TIME VIDEO & DRONE",
-            rec_video_summary: "Recommended for live on-site inspection, drone flyovers along bridge girders and high-rise pillars, or lag-free streaming camera feeds.",
-            rec_vid_point1_title: "Real-time Throughput (42.5 FPS / 23.5ms latency):",
-            rec_vid_point1_desc: "Streamlined symmetric Encoder-Decoder skip-connections with lightweight footprint, eliminating frame backlog buffers.",
+            rec_img_point1_desc: "Hierarchical Transformer (SegFormer MiT-B2) statistically outperforms U-Net R34 (p = 0.0247) and DeepLabV3+ FT (p = 0.0093) on 1,624 deduplicated test images.",
+            rec_img_point2_title: "GPU Throughput Trade-off:",
+            rec_img_point2_desc: "SegFormer runs at 34.8 FPS (28.8 ms) and DeepLabV3+ FT at 44.5 FPS (22.5 ms) on T4 GPU, 2.3–2.9× slower than U-Net ResNet-34.",
+            tag_legal_audit: "High-Precision Static Analysis",
+            tag_precise_area: "Top Topology (clDice 79.10%)",
+            rec_badge_video: "BEST REAL-TIME PARETO POINT",
+            rec_video_summary: "Optimal real-time deployment choice in CrackVision Pro: combines 59.69% Global IoU with 101.6 FPS on a single T4 GPU.",
+            rec_vid_point1_title: "Real-time Throughput (101.6 FPS / 9.84 ms latency):",
+            rec_vid_point1_desc: "2.9× faster than SegFormer MiT-B2 with only 0.65 GB VRAM at native 448×448 resolution (AMP FP16).",
             rec_vid_point2_title: "Engineering Trade-off:",
-            rec_vid_point2_desc: "Boundary mIoU reaches 54.5%, reliable for instant defect mapping during movement, though hairline capillary cracks may occasionally show minor breaks.",
-            tag_drone_inspection: "Drone Aerial Survey",
-            tag_realtime_stream: "Live Field Telemetry",
-            bench_table_title: "Comprehensive 5-Model Comparative Benchmark",
-            bench_table_desc: "Direct evaluation of Image vs Video suitability ratings, segmentation accuracy, latency, and parameter footprint.",
+            rec_vid_point2_desc: "Achieves 59.69 ± 0.45% Global IoU, 74.76% Dice, and 86.79% 2px-F1 — within 1.25 pp IoU of SegFormer at nearly 3× the speed.",
+            tag_drone_inspection: "Video & Camera Inspection",
+            tag_realtime_stream: "101.6 FPS T4 GPU Inference",
+            bench_table_title: "Comprehensive 7-Method Benchmark (3-Seed, 448×448)",
+            bench_table_desc: "Controlled 3-seed evaluation on 1,624 deduplicated test images at matched native 448×448 resolution (T4 GPU AMP FP16).",
             th_model: "Model",
             th_suitability_img: "Image Suitability",
             th_suitability_vid: "Video Suitability",
@@ -861,85 +867,115 @@ document.addEventListener('DOMContentLoaded', () => {
     // SIDEBAR CONTROLS & ACTIVE MODEL SYNC
     // =========================================================================
     const MODEL_REGISTRY_METRICS = {
+        'segformer_mit_b2': {
+            name: 'SegFormer (MiT-B2 — 448×448)',
+            short: 'SegFormer MiT-B2',
+            miou: '60.94%',
+            dice: '75.73%',
+            fps: '34.8',
+            latency: '28.8 ms',
+            encoder: 'SEGFORMER MIT-B2 TRANSFORMER (448×448)',
+            width: '89.09% / 79.10%'
+        },
+        'attention_unet': {
+            name: 'Attention U-Net (ResNet-34)',
+            short: 'Attention U-Net',
+            miou: '59.84%',
+            dice: '74.87%',
+            fps: '98.2',
+            latency: '10.2 ms',
+            encoder: 'ATTENTION U-NET RESNET-34 (448×448)',
+            width: '86.00% / 74.95%'
+        },
+        'deepcrack': {
+            name: 'DeepCrack (VGG16-BN)',
+            short: 'DeepCrack VGG16',
+            miou: '59.31%',
+            dice: '74.46%',
+            fps: '65.9',
+            latency: '15.2 ms',
+            encoder: 'DEEPCRACK VGG16-BN FUSION (448×448)',
+            width: '86.06% / 75.81%'
+        },
         'unet_resnet34_512': {
-            name: 'U-Net ResNet-34 (512×512)',
+            name: 'U-Net ResNet-34 (448×448 Native)',
             short: 'U-Net ResNet-34',
-            miou: '58.39%',
-            dice: '73.36%',
-            fps: '34.5',
-            latency: '28.9 ms',
-            encoder: 'U-NET RESNET-34 ENCODER (512×512)',
-            width: '< 0.20 mm'
+            miou: '59.69%',
+            dice: '74.76%',
+            fps: '101.6',
+            latency: '9.8 ms',
+            encoder: 'U-NET RESNET-34 ENCODER (448×448)',
+            width: '86.79% / 76.66%'
         },
         'resunet34': {
-            name: 'U-Net ResNet-34 (512×512)',
+            name: 'U-Net ResNet-34 (448×448 Native)',
             short: 'U-Net ResNet-34',
-            miou: '58.39%',
-            dice: '73.36%',
-            fps: '34.5',
-            latency: '28.9 ms',
-            encoder: 'U-NET RESNET-34 ENCODER (512×512)',
-            width: '< 0.20 mm'
+            miou: '59.69%',
+            dice: '74.76%',
+            fps: '101.6',
+            latency: '9.8 ms',
+            encoder: 'U-NET RESNET-34 ENCODER (448×448)',
+            width: '86.79% / 76.66%'
         },
         'deeplabv3_finetuned': {
-            name: 'DeepLabV3+ (Fine-Tuned)',
-            short: 'DeepLabV3+ (Fine-Tuned)',
-            miou: '36.66%',
-            dice: '53.65%',
-            fps: '28.7',
-            latency: '34.8 ms',
-            encoder: 'DEEPLABV3+ RESNET-50 ASPP (256×256)',
-            width: '< 0.35 mm'
+            name: 'DeepLabV3+ (ResNet-50 Fine-Tuned)',
+            short: 'DeepLabV3+ (R50 FT)',
+            miou: '60.17%',
+            dice: '75.14%',
+            fps: '44.5',
+            latency: '22.5 ms',
+            encoder: 'DEEPLABV3+ RESNET-50 ASPP (448×448)',
+            width: '87.82% / 77.96%'
         },
         'deeplabv3plus': {
-            name: 'DeepLabV3+ (Fine-Tuned)',
-            short: 'DeepLabV3+',
-            miou: '36.66%',
-            dice: '53.65%',
-            fps: '28.7',
-            latency: '34.8 ms',
-            encoder: 'DEEPLABV3+ RESNET-50 ASPP (256×256)',
-            width: '< 0.35 mm'
+            name: 'DeepLabV3+ (ResNet-50 Fine-Tuned)',
+            short: 'DeepLabV3+ (R50 FT)',
+            miou: '60.17%',
+            dice: '75.14%',
+            fps: '44.5',
+            latency: '22.5 ms',
+            encoder: 'DEEPLABV3+ RESNET-50 ASPP (448×448)',
+            width: '87.82% / 77.96%'
         },
         'deeplabv3_frozen': {
-            name: 'DeepLabV3+ (Frozen Backbone)',
+            name: 'DeepLabV3+ (ResNet-50 Frozen)',
             short: 'DeepLabV3+ (Frozen)',
-            miou: '31.84%',
-            dice: '47.12%',
-            fps: '31.2',
-            latency: '32.1 ms',
-            encoder: 'DEEPLABV3+ FROZEN RESNET-50 (256×256)',
-            width: '< 0.40 mm'
+            miou: '53.22%',
+            dice: '69.47%',
+            fps: '41.0',
+            latency: '24.4 ms',
+            encoder: 'DEEPLABV3+ FROZEN RESNET-50 (448×448)',
+            width: '77.44% / 67.89%'
         },
         'compact_unet': {
-            name: 'Compact U-Net (Seg03 Scratch)',
+            name: 'Compact U-Net (Scratch)',
             short: 'Compact U-Net',
-            miou: '39.35%',
-            dice: '51.61%',
-            fps: '42.5',
-            latency: '23.5 ms',
-            encoder: 'COMPACT 4-LAYER CONVNET (256×256)',
-            width: '< 0.28 mm'
+            miou: '56.33%',
+            dice: '72.06%',
+            fps: '84.0',
+            latency: '11.9 ms',
+            encoder: 'COMPACT 4-STAGE U-NET (448×448)',
+            width: '81.47% / 71.80%'
         },
         'sobel': {
-            name: 'Toán Tử Sobel + Otsu',
+            name: 'Toán Tử Sobel + Otsu (CPU)',
             short: 'Sobel + Otsu',
-            miou: '22.40%',
-            dice: '34.20%',
-            fps: '65.0',
-            latency: '15.4 ms',
-            encoder: 'SOBEL GRADIENT FILTER + OTSU THRESHOLD',
-            width: '< 0.50 mm'
+            miou: '5.87%',
+            dice: '11.09%',
+            fps: '527.2',
+            latency: '1.9 ms',
+            encoder: 'SOBEL GRADIENT FILTER + OTSU (CPU)',
+            width: '22.20% / 12.52%'
         },
         'canny': {
-            name: 'Lọc Cạnh Canny + Otsu',
+            name: 'Lọc Cạnh Canny + Otsu (CPU)',
             short: 'Canny + Otsu',
-            miou: '24.15%',
-            dice: '36.50%',
-            fps: '58.0',
-            latency: '17.2 ms',
-            encoder: 'CANNY GAUSSIAN FILTER + OTSU THRESHOLD',
-            width: '< 0.45 mm'
+            miou: '5.87%',
+            dice: '11.09%',
+            fps: '527.2',
+            latency: '1.9 ms',
+            encoder: 'CANNY EDGE FILTER + OTSU (CPU)',
+            width: '22.20% / 12.52%'
         }
     };
 
@@ -980,7 +1016,10 @@ document.addEventListener('DOMContentLoaded', () => {
             kpiFpsVal.textContent = m.fps;
         }
         if (kpiFpsSub) {
-            kpiFpsSub.textContent = `Độ trễ ${m.latency} (Chuẩn công nghiệp)`;
+            kpiFpsSub.removeAttribute('data-i18n');
+            kpiFpsSub.textContent = (currentLang === 'en')
+                ? `T4 GPU Latency ${m.latency} (448×448 AMP FP16)`
+                : `Độ trễ ${m.latency} trên T4 GPU (448×448 AMP FP16)`;
         }
 
         // 4. Update Scanner Showcase Quick Stats
@@ -1011,16 +1050,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (modelTypeSelect) {
         modelTypeSelect.addEventListener('change', (e) => {
-            if (e.target.value === 'unet_resnet34_512' || e.target.value === 'resunet34') {
-                if (imgSizeInput) {
-                    imgSizeInput.value = 512;
-                    if (resVal) resVal.textContent = '512 x 512';
-                }
-            } else {
-                if (imgSizeInput) {
-                    imgSizeInput.value = 256;
-                    if (resVal) resVal.textContent = '256 x 256';
-                }
+            if (imgSizeInput) {
+                imgSizeInput.value = 448;
+                if (resVal) resVal.textContent = '448 x 448';
             }
             updateActiveModelUI();
             if (typeof clearVideoAiCache === 'function') clearVideoAiCache();
@@ -1065,7 +1097,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 coordVal = 25;
                 coordDir = 1;
             }
-            coordEl.textContent = `X: ${coordVal.toFixed(1)}mm`;
+            coordEl.textContent = `X: ${coordVal.toFixed(1)}px`;
         }, 120);
     }
 
@@ -1696,10 +1728,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // High-definition stream resolution matching original video clarity
+        // Optimized stream resolution (max 480px) to prevent HTTP/Base64 bottlenecks on CPU
         const vw = videoPlayer.videoWidth || 640;
         const vh = videoPlayer.videoHeight || 480;
-        const maxDim = 720;
+        const maxDim = 480;
         let targetW = vw;
         let targetH = vh;
         if (targetW > maxDim) {
@@ -1711,9 +1743,8 @@ document.addEventListener('DOMContentLoaded', () => {
         videoFrameCanvas.height = targetH;
         const ctx = videoFrameCanvas.getContext('2d', { alpha: false });
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+        ctx.imageSmoothingQuality = 'medium';
         ctx.drawImage(videoPlayer, 0, 0, targetW, targetH);
-        try { lastVideoOrigB64 = videoFrameCanvas.toDataURL('image/jpeg', 0.90); } catch (e) {}
 
         isSendingFrame = true;
         videoFrameCanvas.toBlob(async (blob) => {
@@ -1735,11 +1766,14 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('overlay_color', selectedColor);
             formData.append('overlay_opacity', opacity);
 
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
             try {
                 const startT = performance.now();
                 const response = await fetch('/api/stream/frame', {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    signal: controller.signal
                 });
 
                 const inferMs = performance.now() - startT;
@@ -1760,23 +1794,23 @@ document.addEventListener('DOMContentLoaded', () => {
                         videoRiskEl.style.color = data.metrics.risk_color;
                     }
 
-                    // TỰ ĐỘNG LƯU LỊCH SỬ PHÂN TÍCH VIDEO (Không cần bấm nút)
+                    // Only save once per video session (zero per-frame DB writes during live streaming, matching paper Section V)
                     if (!hasSavedVideoInitial) {
                         hasSavedVideoInitial = true;
-                        setTimeout(() => autoSaveVideoAudit('Khung hình video tự động'), 350);
-                    } else if (Date.now() - lastVideoAutoSaveTime >= 6000) {
-                        autoSaveVideoAudit('Kiểm tra định kỳ video');
+                        try { lastVideoOrigB64 = videoFrameCanvas.toDataURL('image/jpeg', 0.80); } catch (e) {}
+                        setTimeout(() => autoSaveVideoAudit('Khung hình video đầu phiên'), 350);
                     }
                 }
             } catch (err) {
-                console.warn('Frame processing dropped:', err);
+                console.warn('Frame processing dropped/timed out:', err);
             } finally {
+                clearTimeout(timeoutId);
                 isSendingFrame = false;
                 if (isProcessingVideo) {
                     requestAnimationFrame(captureAndProcessVideoFrame);
                 }
             }
-        }, 'image/jpeg', 0.90);
+        }, 'image/jpeg', 0.78);
     }
 
     // TỰ ĐỘNG LƯU BẢN GHI KIỂM ĐỊNH VIDEO
@@ -2102,10 +2136,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // High-definition stream resolution matching original camera clarity
+        // Optimized stream resolution (max 480px) to prevent HTTP/Base64 bottlenecks on CPU
         const vw = webcamVideo.videoWidth || 640;
         const vh = webcamVideo.videoHeight || 480;
-        const maxDim = 720;
+        const maxDim = 480;
         let targetW = vw;
         let targetH = vh;
         if (targetW > maxDim) {
@@ -2117,9 +2151,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cameraFrameCanvas.height = targetH;
         const ctx = cameraFrameCanvas.getContext('2d', { alpha: false });
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+        ctx.imageSmoothingQuality = 'medium';
         ctx.drawImage(webcamVideo, 0, 0, targetW, targetH);
-        try { lastCameraOrigB64 = cameraFrameCanvas.toDataURL('image/jpeg', 0.90); } catch (e) { }
 
         isSendingCameraFrame = true;
         cameraFrameCanvas.toBlob(async (blob) => {
@@ -2141,11 +2174,14 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('overlay_color', selectedColor);
             formData.append('overlay_opacity', opacity);
 
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
             try {
                 const startT = performance.now();
                 const response = await fetch('/api/stream/frame', {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    signal: controller.signal
                 });
 
                 const inferMs = performance.now() - startT;
@@ -2166,23 +2202,23 @@ document.addEventListener('DOMContentLoaded', () => {
                         cameraRisk.style.color = data.metrics.risk_color;
                     }
 
-                    // TỰ ĐỘNG LƯU LỊCH SỬ CAMERA TRỰC TIẾP (Không cần bấm nút)
+                    // Only save once per camera session (zero per-frame DB writes during live streaming, matching paper Section V)
                     if (!hasSavedCameraInitial) {
                         hasSavedCameraInitial = true;
-                        setTimeout(() => autoSaveCameraAudit('Khung hình camera tự động'), 350);
-                    } else if (Date.now() - lastCameraAutoSaveTime >= 6000) {
-                        autoSaveCameraAudit('Kiểm tra định kỳ camera');
+                        try { lastCameraOrigB64 = cameraFrameCanvas.toDataURL('image/jpeg', 0.80); } catch (e) {}
+                        setTimeout(() => autoSaveCameraAudit('Khung hình camera đầu phiên'), 350);
                     }
                 }
             } catch (err) {
-                console.warn('Camera frame dropped:', err);
+                console.warn('Camera frame dropped/timed out:', err);
             } finally {
+                clearTimeout(timeoutId);
                 isSendingCameraFrame = false;
                 if (isProcessingCamera) {
                     requestAnimationFrame(captureAndProcessCameraFrame);
                 }
             }
-        }, 'image/jpeg', 0.90);
+        }, 'image/jpeg', 0.78);
     }
 
     if (btnCameraSnapshot) {
@@ -2479,11 +2515,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const gridColor = isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)';
 
         const labels = data.map(d => {
-            if (d.model.includes('U-Net ResNet-34') || d.model.includes('ResNet-34')) return 'U-Net ResNet-34 (Đề xuất)';
-            if (d.model.includes('Fine-Tuned')) return 'DeepLabV3+ (Fine-Tuned)';
-            if (d.model.includes('Compact U-Net')) return 'Compact U-Net (Seg03)';
+            if (d.model.includes('SegFormer')) return 'SegFormer (MiT-B2)';
+            if (d.model.includes('Attention U-Net')) return 'Attention U-Net (R34)';
+            if (d.model.includes('U-Net ResNet-34') || d.model.includes('ResNet-34')) return 'U-Net R34 (448)';
+            if (d.model.includes('Fine-Tuned')) return 'DeepLabV3+ (R50 FT)';
+            if (d.model.includes('DeepCrack')) return 'DeepCrack (VGG16)';
+            if (d.model.includes('Compact U-Net')) return 'Compact U-Net';
             if (d.model.includes('Frozen')) return 'DeepLabV3+ (Frozen)';
-            if (d.model.includes('Sobel')) return 'Sobel + Otsu (Cổ điển)';
+            if (d.model.includes('Sobel')) return 'Sobel + Otsu (CPU)';
             return d.model;
         });
 
@@ -3050,11 +3089,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     recent_inspections: lightRecent,
                     timeline: timeline,
                     primary_model: {
-                        name: "U-Net ResNet-34 (512x512)",
-                        miou: 58.39,
-                        dice: 73.36,
-                        fps: 34.5,
-                        latency_ms: 28.9
+                        name: "U-Net ResNet-34 (448x448 Native)",
+                        miou: 59.69,
+                        dice: 74.76,
+                        fps: 101.6,
+                        latency_ms: 9.8
                     }
                 };
             }
@@ -3297,8 +3336,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dashRadarChart) dashRadarChart.destroy();
             const ctxRadar = canvasRadar.getContext('2d');
             const radarLabels = isEn ?
-                ['Accuracy (mIoU)', 'Dice F1 Score', 'Speed (FPS)', 'Hairline Crack Recall', 'Param Efficiency'] :
-                ['Độ chính xác (mIoU)', 'Điểm Dice F1', 'Tốc độ (FPS)', 'Bắt vi nứt (Recall)', 'Độ gọn nhẹ tham số'];
+                ['Global IoU (%)', 'Global Dice (%)', 'GPU Speed (Norm.)', 'Recall (%)', 'Topology clDice (%)'] :
+                ['Global IoU (%)', 'Global Dice (%)', 'Tốc độ GPU (chuẩn hóa)', 'Recall (%)', 'Topology clDice (%)'];
 
             dashRadarChart = new Chart(ctxRadar, {
                 type: 'radar',
@@ -3306,27 +3345,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     labels: radarLabels,
                     datasets: [
                         {
-                            label: isEn ? 'U-Net ResNet-34 (Proposed)' : 'U-Net ResNet-34 (Đề xuất)',
-                            data: [58.39, 73.36, 69.0, 73.82, 75.0],
+                            label: 'SegFormer (MiT-B2, 448×448)',
+                            data: [60.94, 75.73, 34.3, 78.54, 79.10],
+                            borderColor: '#8B5CF6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.22)',
+                            pointBackgroundColor: '#8B5CF6',
+                            borderWidth: 2.2
+                        },
+                        {
+                            label: isEn ? 'U-Net ResNet-34 (Real-Time)' : 'U-Net ResNet-34 (Real-Time)',
+                            data: [59.69, 74.76, 100.0, 77.40, 76.66],
                             borderColor: '#B4432A',
-                            backgroundColor: 'rgba(180, 67, 42, 0.28)',
+                            backgroundColor: 'rgba(180, 67, 42, 0.25)',
                             pointBackgroundColor: '#B4432A',
                             borderWidth: 2.2
                         },
                         {
-                            label: 'DeepLabV3+ (Fine-Tuned)',
-                            data: [36.66, 53.65, 57.2, 89.63, 40.0],
+                            label: 'DeepLabV3+ (R50 Fine-Tuned)',
+                            data: [60.17, 75.14, 43.8, 77.92, 77.96],
                             borderColor: '#3B82F6',
                             backgroundColor: 'rgba(59, 130, 246, 0.16)',
                             pointBackgroundColor: '#3B82F6',
-                            borderWidth: 1.8
-                        },
-                        {
-                            label: 'Compact U-Net (Seg03)',
-                            data: [39.35, 51.61, 85.0, 81.73, 65.0],
-                            borderColor: '#4C7A4A',
-                            backgroundColor: 'rgba(76, 122, 74, 0.16)',
-                            pointBackgroundColor: '#4C7A4A',
                             borderWidth: 1.8
                         }
                     ]
@@ -3502,4 +3541,18 @@ document.addEventListener('DOMContentLoaded', () => {
             if (tabHistBtn) tabHistBtn.click();
         });
     }
+
+    // Hydrate honest runtime hardware status (CPU vs CUDA) from backend
+    fetch('/api/weights/status')
+        .then(r => r.json())
+        .then(d => {
+            const gpuStatusEl = document.getElementById('gpu-status');
+            if (gpuStatusEl) {
+                gpuStatusEl.textContent = (d && d.device_label) ? d.device_label : 'CPU / PyTorch (Cần khởi động lại server)';
+            }
+        })
+        .catch(() => {
+            const gpuStatusEl = document.getElementById('gpu-status');
+            if (gpuStatusEl) gpuStatusEl.textContent = 'Offline';
+        });
 });

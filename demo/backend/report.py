@@ -259,15 +259,17 @@ def generate_pdf_bytes(orig_base64_str, overlay_base64_str, metrics, lang="vi"):
     
     if is_en:
         rec_text = f"""
-        Based on semantic segmentation analysis by <b>{metrics.get('model_name', 'AI Engine')}</b>, the structure is categorized as: <b>{risk_level_display}</b>.<br/>
-        - <b>Engineering Recommendation:</b> {rec_display}<br/>
-        - <b>Proposed Repair Method:</b> {repair_display}
+        Based on semantic segmentation analysis by <b>{metrics.get('model_name', 'AI Engine')}</b>, the visual screening tier is: <b>{risk_level_display}</b>.<br/>
+        - <b>Engineering Triage Recommendation:</b> {rec_display}<br/>
+        - <b>Candidate Repair Reference:</b> {repair_display}<br/><br/>
+        <i><b>Technical Screening Disclaimer:</b> Pixel-density crack ratio (d_px: &lt;1.0% Low, 1.0%–3.5% Medium, &ge;3.5% High) and estimated area are operational visual screening heuristics intended solely to prioritize manual inspection. They do not measure physical crack width (mm) or depth and do not substitute for formal structural compliance assessment under TCVN 9343:2012 or TCVN 5574:2018.</i>
         """
     else:
         rec_text = f"""
-        Dựa trên kết quả phân đoạn tự động bằng mô hình <b>{metrics.get('model_name', 'AI Engine')}</b>, công trình đạt mức độ cảnh báo: <b>{risk_level_display}</b>.<br/>
-        - <b>Khuyến nghị thi công:</b> {rec_display}<br/>
-        - <b>Phương pháp gia cố đề xuất:</b> {repair_display}
+        Dựa trên kết quả phân đoạn tự động bằng mô hình <b>{metrics.get('model_name', 'AI Engine')}</b>, mức phân loại sàng lọc thị giác là: <b>{risk_level_display}</b>.<br/>
+        - <b>Khuyến nghị kiểm tra hiện trường:</b> {rec_display}<br/>
+        - <b>Phương án kỹ thuật tham khảo:</b> {repair_display}<br/><br/>
+        <i><b>Lưu ý kỹ thuật (Disclaimer):</b> Tỷ lệ mật độ điểm ảnh nứt (d_px: &lt;1.0% Thấp, 1.0%–3.5% Trung bình, &ge;3.5% Cao) và diện tích ước tính là chỉ báo sàng lọc thị giác sơ bộ nhằm hỗ trợ ưu tiên kiểm tra thủ công. Kết quả này không thay thế phép đo bề rộng vật lý (mm), độ sâu vết nứt hay chứng nhận an toàn kết cấu theo TCVN 9343:2012 / TCVN 5574:2018.</i>
         """
     story.append(Paragraph(rec_text, body_style))
     

@@ -123,7 +123,9 @@ async def get_weights_status():
     return JSONResponse({
         "success": True,
         "active_weights": os.path.basename(CUSTOM_WEIGHTS_PATH) if CUSTOM_WEIGHTS_PATH else None,
-        "available_files": files
+        "available_files": files,
+        "device": device.type.upper(),
+        "device_label": f"NVIDIA CUDA ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else f"CPU ({torch.get_num_threads()} Threads)"
     })
 
 @app.post("/api/predict/image")
@@ -142,13 +144,16 @@ async def predict_image(
         image_np = np.array(image_pil)
 
         model_labels = {
-            "unet_resnet34_512": "U-Net ResNet-34 (Đề xuất)",
-            "resunet34": "U-Net ResNet-34 (Đề xuất)",
-            "deeplabv3_finetuned": "DeepLabV3+ (Fine-Tuned)",
-            "deeplabv3plus": "DeepLabV3+ (Fine-Tuned)",
-            "deeplabv3": "DeepLabV3+ (Fine-Tuned)",
-            "deeplabv3_frozen": "DeepLabV3+ (Frozen Backbone)",
-            "compact_unet": "Compact U-Net (Seg03)",
+            "segformer_mit_b2": "SegFormer (MiT-B2 — 448×448)",
+            "unet_resnet34_512": "U-Net ResNet-34 (448×448 Real-Time)",
+            "resunet34": "U-Net ResNet-34 (448×448 Real-Time)",
+            "attention_unet": "Attention U-Net (ResNet-34)",
+            "deepcrack": "DeepCrack (VGG16-BN)",
+            "deeplabv3_finetuned": "DeepLabV3+ (R50 Fine-Tuned)",
+            "deeplabv3plus": "DeepLabV3+ (R50 Fine-Tuned)",
+            "deeplabv3": "DeepLabV3+ (R50 Fine-Tuned)",
+            "deeplabv3_frozen": "DeepLabV3+ (R50 Frozen)",
+            "compact_unet": "Compact U-Net (Scratch)",
             "sobel": "Toán tử Sobel + Otsu",
             "canny": "Lọc cạnh Canny + Otsu"
         }
@@ -210,6 +215,88 @@ async def predict_image(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+def _process_stream_frame_sync(contents: bytes, model_type: str, threshold: float, img_size: int, overlay_color: str, overlay_opacity: float):
+    """Synchronous OpenCV + PyTorch inference executed in worker thread so FastAPI event loop never freezes."""
+    nparr = np.frombuffer(contents, np.uint8)
+    img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if img_bgr is None:
+        raise ValueError("Cannot decode camera frame")
+
+    orig_h, orig_w = img_bgr.shape[:2]
+    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+
+    if model_type == "sobel":
+        start_t = time.time()
+        mask_binary = process_classical_sobel(img_rgb, threshold=int(threshold * 160))
+        infer_time = (time.time() - start_t) * 1000
+    elif model_type == "canny":
+        start_t = time.time()
+        mask_binary = process_classical_canny(img_rgb, low_t=30, high_t=100)
+        infer_time = (time.time() - start_t) * 1000
+    else:
+        dl_model = get_deep_learning_model(model_type, device, CUSTOM_WEIGHTS_PATH)
+        infer_res = int(img_size) if img_size else 256
+        if orig_w != infer_res or orig_h != infer_res:
+            resized = cv2.resize(img_rgb, (infer_res, infer_res), interpolation=cv2.INTER_AREA if orig_w > infer_res else cv2.INTER_LINEAR).astype(np.float32) / 255.0
+        else:
+            resized = img_rgb.astype(np.float32) / 255.0
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        norm = (resized - mean) / std
+        tensor = torch.from_numpy(norm.transpose(2, 0, 1)).unsqueeze(0).to(device)
+
+        start_t = time.time()
+        with torch.inference_mode():
+            out = dl_model(tensor)
+            if isinstance(out, dict):
+                out = list(out.values())[0]
+            prob = torch.sigmoid(out).squeeze().cpu().numpy()
+        infer_time = (time.time() - start_t) * 1000
+
+        prob_full = cv2.resize(prob, (orig_w, orig_h), interpolation=cv2.INTER_LINEAR)
+        mask_binary = (prob_full > threshold).astype(np.uint8) * 255
+
+    color_hex = overlay_color.lstrip('#')
+    c_r, c_g, c_b = int(color_hex[0:2], 16), int(color_hex[2:4], 16), int(color_hex[4:6], 16)
+    color_bgr = np.array([c_b, c_g, c_r], dtype=np.uint8)
+
+    overlay_bgr = img_bgr.copy()
+    crack_idx = mask_binary > 127
+    alpha = float(overlay_opacity)
+    if np.any(crack_idx):
+        overlay_bgr[crack_idx] = (overlay_bgr[crack_idx] * (1.0 - alpha) + color_bgr * alpha).astype(np.uint8)
+        contours, _ = cv2.findContours(mask_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(overlay_bgr, contours, -1, (c_b, c_g, c_r), 1, cv2.LINE_AA)
+
+    # Low-latency JPEG encoding (quality 80) for smooth live streaming
+    _, enc_buf = cv2.imencode('.jpg', overlay_bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    overlay_b64 = "data:image/jpeg;base64," + base64.b64encode(enc_buf.tobytes()).decode("ascii")
+
+    total_p = mask_binary.size
+    crack_p = int(np.count_nonzero(crack_idx))
+    crack_ratio = float((crack_p / total_p) * 100)
+
+    if crack_ratio < 1.0:
+        risk_level = "AN TOÀN (THẤP)"
+        risk_color = "#4C7A4A"
+    elif crack_ratio < 3.5:
+        risk_level = "CẢNH BÁO (TRUNG BÌNH)"
+        risk_color = "#C98A2E"
+    else:
+        risk_level = "NGUY HIỂM (CAO)"
+        risk_color = "#B4432A"
+
+    return {
+        "success": True,
+        "overlay_base64": overlay_b64,
+        "metrics": {
+            "crack_ratio": crack_ratio,
+            "risk_level": risk_level,
+            "risk_color": risk_color,
+            "infer_time": round(infer_time, 1)
+        }
+    }
+
 @app.post("/api/stream/frame")
 async def stream_frame(
     file: UploadFile = File(...),
@@ -219,92 +306,15 @@ async def stream_frame(
     overlay_color: str = Form("#EF4444"),
     overlay_opacity: float = Form(0.55)
 ):
-    """Ultra-low latency streaming endpoint for live camera & video analysis (zero disk I/O, fast OpenCV pipeline)"""
+    """Non-blocking low-latency streaming endpoint for live camera & video analysis (zero disk I/O)"""
+    import asyncio
     try:
         contents = await file.read()
-        nparr = np.frombuffer(contents, np.uint8)
-        img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-        if img_bgr is None:
-            raise ValueError("Cannot decode camera frame")
-
-        orig_h, orig_w = img_bgr.shape[:2]
-        img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-
-        if model_type == "sobel":
-            start_t = time.time()
-            mask_binary = process_classical_sobel(img_rgb, threshold=int(threshold * 160))
-            infer_time = (time.time() - start_t) * 1000
-        elif model_type == "canny":
-            start_t = time.time()
-            mask_binary = process_classical_canny(img_rgb, low_t=30, high_t=100)
-            infer_time = (time.time() - start_t) * 1000
-        else:
-            dl_model = get_deep_learning_model(model_type, device, CUSTOM_WEIGHTS_PATH)
-            infer_res = int(img_size) if img_size else 256
-            if orig_w != infer_res or orig_h != infer_res:
-                resized = cv2.resize(img_rgb, (infer_res, infer_res), interpolation=cv2.INTER_AREA if orig_w > infer_res else cv2.INTER_LINEAR).astype(np.float32) / 255.0
-            else:
-                resized = img_rgb.astype(np.float32) / 255.0
-            mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-            std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-            norm = (resized - mean) / std
-            tensor = torch.from_numpy(norm.transpose(2, 0, 1)).unsqueeze(0).to(device)
-
-            start_t = time.time()
-            with torch.inference_mode():
-                out = dl_model(tensor)
-                if isinstance(out, dict):
-                    out = list(out.values())[0]
-                prob = torch.sigmoid(out).squeeze().cpu().numpy()
-            infer_time = (time.time() - start_t) * 1000
-
-            # Bilinear upsampling of continuous probability map back to full original stream resolution
-            prob_full = cv2.resize(prob, (orig_w, orig_h), interpolation=cv2.INTER_LINEAR)
-            mask_binary = (prob_full > threshold).astype(np.uint8) * 255
-
-        # Sharp vector overlay on full original resolution
-        color_hex = overlay_color.lstrip('#')
-        c_r, c_g, c_b = int(color_hex[0:2], 16), int(color_hex[2:4], 16), int(color_hex[4:6], 16)
-        color_bgr = np.array([c_b, c_g, c_r], dtype=np.uint8)
-
-        overlay_bgr = img_bgr.copy()
-        crack_idx = mask_binary > 127
-        alpha = float(overlay_opacity)
-        if np.any(crack_idx):
-            overlay_bgr[crack_idx] = (overlay_bgr[crack_idx] * (1.0 - alpha) + color_bgr * alpha).astype(np.uint8)
-            # Crisp sub-pixel anti-aliased boundary contour
-            contours, _ = cv2.findContours(mask_binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            cv2.drawContours(overlay_bgr, contours, -1, (c_b, c_g, c_r), 1, cv2.LINE_AA)
-
-        # High-definition JPEG encoding at quality 92 (identical sharpness to original video)
-        _, enc_buf = cv2.imencode('.jpg', overlay_bgr, [cv2.IMWRITE_JPEG_QUALITY, 92])
-        overlay_b64 = "data:image/jpeg;base64," + base64.b64encode(enc_buf.tobytes()).decode("ascii")
-
-        # Telemetry metrics
-        total_p = mask_binary.size
-        crack_p = int(np.count_nonzero(crack_idx))
-        crack_ratio = float((crack_p / total_p) * 100)
-
-        if crack_ratio < 1.0:
-            risk_level = "AN TOÀN (THẤP)"
-            risk_color = "#4C7A4A"
-        elif crack_ratio < 3.5:
-            risk_level = "CẢNH BÁO (TRUNG BÌNH)"
-            risk_color = "#C98A2E"
-        else:
-            risk_level = "NGUY HIỂM (CAO)"
-            risk_color = "#B4432A"
-
-        return JSONResponse({
-            "success": True,
-            "overlay_base64": overlay_b64,
-            "metrics": {
-                "crack_ratio": crack_ratio,
-                "risk_level": risk_level,
-                "risk_color": risk_color,
-                "infer_time": round(infer_time, 1)
-            }
-        })
+        result = await asyncio.to_thread(
+            _process_stream_frame_sync,
+            contents, model_type, threshold, img_size, overlay_color, overlay_opacity
+        )
+        return JSONResponse(result)
     except Exception as e:
         return JSONResponse({"success": False, "detail": str(e)}, status_code=500)
 
@@ -321,13 +331,16 @@ async def predict_sample(
         image_np = np.array(image_pil)
 
         model_labels = {
-            "unet_resnet34_512": "U-Net ResNet-34 (Đề xuất)",
-            "resunet34": "U-Net ResNet-34 (Đề xuất)",
-            "deeplabv3_finetuned": "DeepLabV3+ (Fine-Tuned)",
-            "deeplabv3plus": "DeepLabV3+ (Fine-Tuned)",
-            "deeplabv3": "DeepLabV3+ (Fine-Tuned)",
-            "deeplabv3_frozen": "DeepLabV3+ (Frozen Backbone)",
-            "compact_unet": "Compact U-Net (Seg03)",
+            "segformer_mit_b2": "SegFormer (MiT-B2 — 448×448)",
+            "unet_resnet34_512": "U-Net ResNet-34 (448×448 Real-Time)",
+            "resunet34": "U-Net ResNet-34 (448×448 Real-Time)",
+            "attention_unet": "Attention U-Net (ResNet-34)",
+            "deepcrack": "DeepCrack (VGG16-BN)",
+            "deeplabv3_finetuned": "DeepLabV3+ (R50 Fine-Tuned)",
+            "deeplabv3plus": "DeepLabV3+ (R50 Fine-Tuned)",
+            "deeplabv3": "DeepLabV3+ (R50 Fine-Tuned)",
+            "deeplabv3_frozen": "DeepLabV3+ (R50 Frozen)",
+            "compact_unet": "Compact U-Net (Scratch)",
             "sobel": "Toán tử Sobel + Otsu",
             "canny": "Lọc cạnh Canny + Otsu"
         }
@@ -507,23 +520,23 @@ async def get_dashboard_summary():
         })
 
     radar_comparison = {
-        "labels": ["Độ chính xác (mIoU)", "Điểm Dice F1", "Tốc độ (FPS)", "Độ nhạy bắt nứt", "Tối ưu tham số"],
-        "labels_en": ["Accuracy (mIoU)", "Dice F1 Score", "Speed (FPS)", "Crack Recall", "Param Efficiency"],
+        "labels": ["Global IoU (%)", "Global Dice (%)", "Tốc độ GPU (chuẩn hóa)", "Recall (%)", "Topology clDice (%)"],
+        "labels_en": ["Global IoU (%)", "Global Dice (%)", "GPU Speed (Norm.)", "Recall (%)", "Topology clDice (%)"],
         "datasets": [
             {
-                "model": "U-Net ResNet-34 (Đề xuất)",
-                "data": [58.39, 73.36, 69.0, 73.82, 75.0],
+                "model": "SegFormer (MiT-B2, 448×448)",
+                "data": [60.94, 75.73, 34.3, 78.54, 79.10],
+                "color": "#8B5CF6"
+            },
+            {
+                "model": "U-Net ResNet-34 (448×448 Real-Time)",
+                "data": [59.69, 74.76, 100.0, 77.40, 76.66],
                 "color": "#B4432A"
             },
             {
-                "model": "DeepLabV3+ (Fine-Tuned)",
-                "data": [36.66, 53.65, 57.2, 89.63, 40.0],
+                "model": "DeepLabV3+ (R50 Fine-Tuned)",
+                "data": [60.17, 75.14, 43.8, 77.92, 77.96],
                 "color": "#3B82F6"
-            },
-            {
-                "model": "Compact U-Net (Seg03)",
-                "data": [39.35, 51.61, 85.0, 81.73, 65.0],
-                "color": "#4C7A4A"
             }
         ]
     }
@@ -535,19 +548,20 @@ async def get_dashboard_summary():
         "timeline": timeline,
         "radar": radar_comparison,
         "primary_model": {
-            "name": "U-Net ResNet-34 (512x512)",
-            "miou": 58.39,
-            "dice": 73.36,
-            "fps": 34.5,
-            "latency_ms": 28.9,
-            "params": "24.4 M",
-            "resolution": "512 x 512"
+            "name": "U-Net ResNet-34 (448x448 Native)",
+            "miou": 59.69,
+            "dice": 74.76,
+            "fps": 101.6,
+            "latency_ms": 9.8,
+            "params": "24.44 M",
+            "resolution": "448 x 448"
         },
         "dataset": {
-            "name": "Crack Segmentation Dataset (Kaggle)",
-            "total_images": 11298,
-            "test_images": 1695,
-            "resolution": "512 x 512"
+            "name": "Crack Segmentation Dataset (12 sources, Deduplicated)",
+            "total_images": 10823,
+            "raw_images": 11298,
+            "test_images": 1624,
+            "resolution": "448 x 448"
         }
     })
 
@@ -614,112 +628,216 @@ async def export_pdf_report(payload: ReportRequest):
 
 @app.get("/api/benchmark")
 async def get_benchmark_data():
+    # Controlled 3-seed benchmark on 1,624 deduplicated test images (448x448 native, single T4 GPU AMP FP16)
     benchmark_data = [
         {
-            "model": "U-Net ResNet-34 (Đề xuất)",
+            "model": "SegFormer (MiT-B2)",
+            "model_id": "segformer_mit_b2",
+            "iou": 0.6094,
+            "iou_std": 0.0021,
+            "dice": 0.7573,
+            "dice_std": 0.0017,
+            "precision": 0.7313,
+            "recall": 0.7854,
+            "cldice": 0.7910,
+            "f1_2px": 0.8909,
+            "fps": 34.8,
+            "latency_ms": 28.8,
+            "vram_gb": 0.78,
+            "params": "24.72 M",
+            "resolution": "448 x 448",
+            "best_for": "image",
+            "image_score": 9.9,
+            "video_score": 7.6,
+            "image_desc_vi": "ĐỘ CHÍNH XÁC CAO NHẤT (3-seed, 448×448): Global IoU 60.94 ± 0.21%, Dice 75.73%, clDice 79.10%, 2px-F1 89.09%. Vượt trội có ý nghĩa thống kê so với U-Net R34 (p = 0.0247) và DeepLabV3+ FT (p = 0.0093).",
+            "image_desc_en": "HIGHEST OVERALL ACCURACY (3-seed, 448×448): Global IoU 60.94 ± 0.21%, Dice 75.73%, clDice 79.10%, 2px-F1 89.09%. Statistically outperforms U-Net R34 (p = 0.0247) and DeepLabV3+ FT (p = 0.0093).",
+            "video_desc_vi": "Đạt 34.8 FPS trên T4 GPU (độ trễ 28.8 ms, 0.78 GB VRAM), chậm hơn 2.9× so với U-Net ResNet-34 nhưng vẫn đáp ứng tốt phân tích ảnh tĩnh và báo cáo kỹ thuật.",
+            "video_desc_en": "34.8 FPS on T4 GPU (28.8 ms latency, 0.78 GB VRAM), 2.9× slower than U-Net ResNet-34; ideal for offline high-precision static inspection.",
+            "recommendation_vi": "Lựa chọn số 1 cho phân tích ảnh tĩnh độ chính xác tối đa và bảo toàn hình thái liên tục của vết nứt (clDice cao nhất).",
+            "recommendation_en": "Top #1 choice for maximum static-image precision and topological crack continuity (highest clDice)."
+        },
+        {
+            "model": "U-Net ResNet-34 (448×448 — Đề xuất Real-Time)",
             "model_id": "unet_resnet34_512",
-            "iou": 0.5839,
-            "dice": 0.7336,
-            "precision": 0.7383,
-            "recall": 0.7382,
-            "fps": 34.5,
-            "latency_ms": 28.9,
-            "params": "24.4 M",
-            "resolution": "512 x 512",
+            "iou": 0.5969,
+            "iou_std": 0.0045,
+            "dice": 0.7476,
+            "dice_std": 0.0035,
+            "precision": 0.7229,
+            "recall": 0.7740,
+            "cldice": 0.7666,
+            "f1_2px": 0.8679,
+            "fps": 101.6,
+            "latency_ms": 9.8,
+            "vram_gb": 0.65,
+            "params": "24.44 M",
+            "resolution": "448 x 448",
             "checkpoint": "best_model_epoch059_iou0.5981.pth",
             "best_for": "balanced",
-            "image_score": 9.8,
-            "video_score": 9.2,
-            "image_desc_vi": "MÔ HÌNH ĐỀ XUẤT TỐI ƯU CỦA LUẬN VĂN: Độ phân giải 512×512, IoU 58.39% (Test) / 59.81% (Val), Dice 73.36%. Nhờ kết hợp Skip-connections và Residual Encoder, bảo toàn hoàn hảo các nhánh nứt tế vi (< 0.2mm).",
-            "image_desc_en": "PROPOSED OPTIMAL MODEL: 512×512 native resolution, Test IoU 58.39% / Val IoU 59.81%, Dice 73.36%. Skip-connections and Residual Encoder faithfully preserve hairline cracks (< 0.2mm).",
-            "video_desc_vi": "Đạt 34.5 FPS trên GPU (độ trễ 28.9 ms), vượt chuẩn thời gian thực (>30 FPS), phân đoạn mượt mà, ổn định ngay cả ở độ phân giải cao 512×512.",
-            "video_desc_en": "Achieves 34.5 FPS on GPU (latency 28.9 ms), exceeding real-time requirements (>30 FPS) while running at full 512×512 resolution.",
-            "recommendation_vi": "Lựa chọn số 1: Tối ưu toàn diện cho kiểm định hiện trường, phân tích ảnh độ phân giải cao và video thời gian thực.",
-            "recommendation_en": "Top #1 choice: Comprehensive optimization for field inspection, high-res static photos and real-time video."
+            "image_score": 9.6,
+            "video_score": 9.9,
+            "image_desc_vi": "ĐIỂM PARETO TỐI ƯU REAL-TIME (3-seed, 448×448): Global IoU 59.69 ± 0.45%, Dice 74.76%, clDice 76.66%, 2px-F1 86.79%. Kết hợp Skip-connections và ResNet-34 giữ tốt biên nứt mảnh.",
+            "image_desc_en": "BEST REAL-TIME PARETO POINT (3-seed, 448×448): Global IoU 59.69 ± 0.45%, Dice 74.76%, clDice 76.66%, 2px-F1 86.79%. Skip-connections + ResNet-34 faithfully preserve thin cracks.",
+            "video_desc_vi": "NHANH NHẤT NHÓM ĐỘ CHÍNH XÁC CAO: 101.6 FPS trên T4 GPU (độ trễ chỉ 9.84 ms, 0.65 GB VRAM), nhanh gấp 2.9× SegFormer và gấp 2.3× DeepLabV3+ FT.",
+            "video_desc_en": "FASTEST HIGH-ACCURACY MODEL: 101.6 FPS on T4 GPU (9.84 ms latency, 0.65 GB VRAM), 2.9× faster than SegFormer and 2.3× faster than DeepLabV3+ FT.",
+            "recommendation_vi": "Mô hình triển khai chính trong CrackVision Pro: cân bằng tối ưu giữa độ chính xác cao và suy luận thời gian thực trên Video/Camera.",
+            "recommendation_en": "Primary deployed engine in CrackVision Pro: optimal balance of high accuracy and real-time throughput for video/camera workflows."
         },
         {
-            "model": "DeepLabV3+ (Fine-Tuned)",
+            "model": "DeepLabV3+ (ResNet-50 Fine-Tuned)",
             "model_id": "deeplabv3_finetuned",
-            "iou": 0.3666,
-            "dice": 0.5365,
-            "precision": 0.4733,
-            "recall": 0.8963,
-            "fps": 28.6,
-            "latency_ms": 35.0,
-            "params": "40.1 M",
-            "resolution": "256 x 256",
+            "iou": 0.6017,
+            "iou_std": 0.0013,
+            "dice": 0.7514,
+            "dice_std": 0.0010,
+            "precision": 0.7254,
+            "recall": 0.7792,
+            "cldice": 0.7796,
+            "f1_2px": 0.8782,
+            "fps": 44.5,
+            "latency_ms": 22.5,
+            "vram_gb": 0.97,
+            "params": "41.99 M",
+            "resolution": "448 x 448",
             "best_for": "recall",
-            "image_score": 8.0,
-            "video_score": 7.2,
-            "image_desc_vi": "Thử nghiệm Ablation 2: Mở khóa và tinh chỉnh toàn bộ mạng ResNet-50. IoU tăng lên 36.66% (+11.77% so với Frozen), Recall đạt 89.63% bắt trọn tối đa vết nứt.",
-            "image_desc_en": "Ablation Study 2: Fully fine-tuned ResNet-50 network. IoU jumps to 36.66% (+11.77% over Frozen), Recall achieves 89.63% minimizing false negatives.",
-            "video_desc_vi": "Tốc độ 28.6 FPS trên GPU, ngốn tài nguyên VRAM tương đối lớn (3.45 GB) cho mô-đun ASPP trích xuất đặc trưng đa tỉ lệ.",
-            "video_desc_en": "28.6 FPS on GPU, higher VRAM consumption (3.45 GB) due to multi-scale ASPP module.",
-            "recommendation_vi": "Minh chứng rõ nét cho vai trò của Transfer Learning & Fine-tuning trong phân tích vết nứt bê tông.",
-            "recommendation_en": "Clear proof of the power of Transfer Learning & Fine-tuning for structural crack detection."
+            "image_score": 9.7,
+            "video_score": 8.0,
+            "image_desc_vi": "Mở khóa và tinh chỉnh toàn bộ ResNet-50 ở 448×448: Global IoU đạt 60.17 ± 0.13% (+6.95 pp so với Frozen), Dice 75.14%, clDice 77.96%, 2px-F1 87.82%.",
+            "image_desc_en": "Fully fine-tuned ResNet-50 at 448×448: Global IoU reaches 60.17 ± 0.13% (+6.95 pp over Frozen), Dice 75.14%, clDice 77.96%, 2px-F1 87.82%.",
+            "video_desc_vi": "Tốc độ 44.5 FPS trên T4 GPU (độ trễ 22.5 ms), sử dụng 41.99M tham số và 0.97 GB VRAM cho mô-đun ASPP đa tỉ lệ.",
+            "video_desc_en": "44.5 FPS on T4 GPU (22.5 ms latency), requiring 41.99M parameters and 0.97 GB VRAM for the multi-scale ASPP decoder.",
+            "recommendation_vi": "Độ ổn định giữa các seed cao nhất (std 0.13%), phù hợp phân tích ảnh tĩnh khi có GPU mạnh.",
+            "recommendation_en": "Lowest cross-seed variance (std 0.13%), well suited for static image inspection on dedicated GPUs."
         },
         {
-            "model": "Compact U-Net (Seg03)",
-            "model_id": "compact_unet",
-            "iou": 0.3935,
-            "dice": 0.5161,
-            "precision": 0.4617,
-            "recall": 0.8173,
-            "fps": 42.5,
-            "latency_ms": 23.5,
-            "params": "29.7 M",
-            "resolution": "256 x 256",
+            "model": "Attention U-Net (ResNet-34)",
+            "model_id": "attention_unet_r34",
+            "iou": 0.5984,
+            "iou_std": 0.0059,
+            "dice": 0.7487,
+            "dice_std": 0.0046,
+            "precision": 0.7221,
+            "recall": 0.7774,
+            "cldice": 0.7495,
+            "f1_2px": 0.8600,
+            "fps": 98.2,
+            "latency_ms": 10.2,
+            "vram_gb": 0.67,
+            "params": "24.52 M",
+            "resolution": "448 x 448",
             "best_for": "video",
-            "image_score": 7.8,
-            "video_score": 9.5,
-            "image_desc_vi": "Kiến trúc U-Net thu gọn huấn luyện từ đầu (Scratch): IoU đạt 39.35%, phát hiện vết nứt rõ nhưng vi nứt mảnh dễ bị đứt đoạn do chưa có pre-trained backbone.",
-            "image_desc_en": "Compact U-Net trained from scratch: IoU reaches 39.35%, detects broad cracks well but fine micro-cracks suffer discontinuities.",
-            "video_desc_vi": "TỐI ƯU CHO VIDEO & LIVE CAMERA: Tốc độ cao 42.5 FPS (độ trễ 23.5 ms), tiêu thụ ít VRAM (0.85 GB), rất nhẹ và mượt trên thiết bị di động / drone.",
-            "video_desc_en": "TOP CHOICE FOR VIDEO & LIVE CAMERA: High speed 42.5 FPS (latency 23.5 ms), low VRAM footprint (0.85 GB), ideal for mobile / drone feeds.",
-            "recommendation_vi": "Phù hợp cho luồng video camera di động và thiết bị có phần cứng giới hạn.",
-            "recommendation_en": "Recommended for mobile camera streams and constrained hardware environments."
+            "image_score": 9.4,
+            "video_score": 9.7,
+            "image_desc_vi": "Tích hợp cổng Attention trên Skip Connections (scSE): Global IoU 59.84 ± 0.59%, Dice 74.87%, tương đương U-Net R34 nhưng phương sai giữa các seed cao hơn.",
+            "image_desc_en": "Integrates scSE attention gates on skip connections: Global IoU 59.84 ± 0.59%, Dice 74.87%, closely matching U-Net R34 with slightly higher seed variance.",
+            "video_desc_vi": "Tốc độ cao 98.2 FPS (độ trễ 10.2 ms, 0.67 GB VRAM), đáp ứng tốt luồng video thời gian thực.",
+            "video_desc_en": "High throughput at 98.2 FPS (10.2 ms latency, 0.67 GB VRAM), well suited for real-time video streams.",
+            "recommendation_vi": "Phương án thay thế tiệm cận U-Net ResNet-34 cho các ứng dụng ưu tiên tốc độ cao.",
+            "recommendation_en": "Close real-time alternative to U-Net ResNet-34 with attention-gated skip connections."
         },
         {
-            "model": "DeepLabV3+ (Frozen Backbone)",
+            "model": "DeepCrack (VGG16-BN)",
+            "model_id": "deepcrack_vgg16",
+            "iou": 0.5931,
+            "iou_std": 0.0019,
+            "dice": 0.7446,
+            "dice_std": 0.0015,
+            "precision": 0.7255,
+            "recall": 0.7647,
+            "cldice": 0.7581,
+            "f1_2px": 0.8606,
+            "fps": 65.9,
+            "latency_ms": 15.2,
+            "vram_gb": 0.50,
+            "params": "14.73 M",
+            "resolution": "448 x 448",
+            "best_for": "balanced",
+            "image_score": 9.3,
+            "video_score": 8.8,
+            "image_desc_vi": "Kiến trúc chuyên biệt cho vết nứt với giám sát đa tầng (Deep Supervision): Global IoU 59.31 ± 0.19%, Dice 74.46%, chỉ 14.73M tham số.",
+            "image_desc_en": "Dedicated crack architecture with multi-scale side supervision: Global IoU 59.31 ± 0.19%, Dice 74.46%, with only 14.73M parameters.",
+            "video_desc_vi": "Đạt 65.9 FPS trên T4 GPU (độ trễ 15.2 ms, 0.50 GB VRAM), gọn nhẹ và ổn định.",
+            "video_desc_en": "65.9 FPS on T4 GPU (15.2 ms latency, 0.50 GB VRAM), compact and stable across seeds.",
+            "recommendation_vi": "Kiến trúc chuyên biệt vết nứt nhẹ (14.73M params), phù hợp làm mốc đối chứng học thuật.",
+            "recommendation_en": "Lightweight crack-specific architecture (14.73M params) serving as a strong domain baseline."
+        },
+        {
+            "model": "Compact U-Net (Scratch)",
+            "model_id": "compact_unet",
+            "iou": 0.5633,
+            "iou_std": 0.0031,
+            "dice": 0.7206,
+            "dice_std": 0.0025,
+            "precision": 0.6955,
+            "recall": 0.7478,
+            "cldice": 0.7180,
+            "f1_2px": 0.8147,
+            "fps": 84.0,
+            "latency_ms": 11.9,
+            "vram_gb": 0.38,
+            "params": "7.76 M",
+            "resolution": "448 x 448",
+            "best_for": "video",
+            "image_score": 8.4,
+            "video_score": 9.4,
+            "image_desc_vi": "U-Net thu gọn huấn luyện từ đầu (7.76M params) ở 448×448: Global IoU 56.33 ± 0.31%, Dice 72.06%. Không dùng trọng số ImageNet nên kém các mô hình pretrained ~3.4 pp IoU.",
+            "image_desc_en": "Compact U-Net trained from scratch (7.76M params) at 448×448: Global IoU 56.33 ± 0.31%, Dice 72.06%, trailing ImageNet-pretrained encoders by ~3.4 pp IoU.",
+            "video_desc_vi": "Tốc độ 84.0 FPS (độ trễ 11.9 ms), VRAM thấp nhất (0.38 GB), phù hợp thiết bị biên tài nguyên hạn chế.",
+            "video_desc_en": "84.0 FPS (11.9 ms latency) with the smallest VRAM footprint (0.38 GB), suitable for memory-constrained edge devices.",
+            "recommendation_vi": "Phù hợp phần cứng giới hạn VRAM (0.38 GB) hoặc làm mốc đối chứng không dùng Transfer Learning.",
+            "recommendation_en": "Recommended for VRAM-constrained hardware (0.38 GB) or as a from-scratch baseline."
+        },
+        {
+            "model": "DeepLabV3+ (ResNet-50 Frozen)",
             "model_id": "deeplabv3_frozen",
-            "iou": 0.2489,
-            "dice": 0.3986,
-            "precision": 0.4421,
-            "recall": 0.8126,
-            "fps": 28.6,
-            "latency_ms": 35.0,
-            "params": "40.1 M",
-            "resolution": "256 x 256",
+            "iou": 0.5322,
+            "iou_std": 0.0033,
+            "dice": 0.6947,
+            "dice_std": 0.0028,
+            "precision": 0.6789,
+            "recall": 0.7112,
+            "cldice": 0.6789,
+            "f1_2px": 0.7744,
+            "fps": 41.0,
+            "latency_ms": 24.4,
+            "vram_gb": 0.65,
+            "params": "41.99 M",
+            "resolution": "448 x 448",
             "best_for": "ablation",
-            "image_score": 5.2,
-            "video_score": 6.8,
-            "image_desc_vi": "Thử nghiệm Ablation 1: Đóng băng xương sống ResNet-50 ImageNet, chỉ huấn luyện classifier. IoU chỉ đạt 24.89% do đặc trưng ảnh tổng quát không thích nghi tốt với vết nứt.",
-            "image_desc_en": "Ablation Study 1: Frozen ImageNet ResNet-50 backbone. IoU is only 24.89% as generic features cannot isolate concrete micro-textures.",
-            "video_desc_vi": "Tốc độ 28.6 FPS, mô hình nặng (40.1M params, tốn 3.45 GB VRAM) trong khi độ chính xác thấp do chưa fine-tune.",
-            "video_desc_en": "28.6 FPS, heavy model (40.1M params, 3.45 GB VRAM) with low accuracy due to frozen backbone.",
-            "recommendation_vi": "Mô hình thực nghiệm đối chứng: Minh chứng việc đóng băng backbone không hiệu quả cho bài toán nứt bê tông.",
-            "recommendation_en": "Ablation reference model: Proves that freezing the backbone is insufficient for concrete crack segmentation."
+            "image_score": 7.4,
+            "video_score": 7.5,
+            "image_desc_vi": "Thử nghiệm đối chứng đóng băng ResNet-50: Global IoU giảm còn 53.22 ± 0.33% (-6.95 pp so với Fine-Tuned), khẳng định cần fine-tune toàn bộ backbone cho miền nứt bê tông.",
+            "image_desc_en": "Frozen ImageNet ResNet-50 ablation: Global IoU drops to 53.22 ± 0.33% (-6.95 pp vs Fine-Tuned), proving end-to-end fine-tuning is essential for crack textures.",
+            "video_desc_vi": "Tốc độ 41.0 FPS (24.4 ms, 0.65 GB VRAM) nhưng độ chính xác thấp hơn rõ rệt bản Fine-Tuned.",
+            "video_desc_en": "41.0 FPS (24.4 ms, 0.65 GB VRAM) with markedly lower segmentation accuracy than Fine-Tuned.",
+            "recommendation_vi": "Mô hình đối chứng Ablation chứng minh giá trị của Fine-tuning toàn bộ backbone.",
+            "recommendation_en": "Ablation reference quantifying the +6.95 pp IoU gain from full backbone fine-tuning."
         },
         {
-            "model": "Sobel + Otsu (Cổ điển)",
+            "model": "Sobel + Otsu (Cổ điển — CPU)",
             "model_id": "sobel",
-            "iou": 0.2840,
-            "dice": 0.4420,
-            "precision": 0.3810,
-            "recall": 0.5280,
-            "fps": 175.4,
-            "latency_ms": 5.7,
+            "iou": 0.0587,
+            "iou_std": 0.0,
+            "dice": 0.1109,
+            "dice_std": 0.0,
+            "precision": 0.0647,
+            "recall": 0.3884,
+            "cldice": 0.1252,
+            "f1_2px": 0.2220,
+            "fps": 527.2,
+            "latency_ms": 1.9,
+            "vram_gb": 0.0,
             "params": "N/A",
             "resolution": "448 x 448",
             "best_for": "filter",
-            "image_score": 4.5,
+            "image_score": 2.5,
             "video_score": 7.0,
-            "image_desc_vi": "Baseline xử lý ảnh cổ điển: IoU thấp (28.40%), dễ nhầm lẫn vân đá, rêu mốc và bụi bẩn thành nứt. Không thể kết luận an toàn kết cấu.",
-            "image_desc_en": "Classical baseline: Low IoU (28.40%), easily confuses concrete aggregate, moss and stains with cracks. Unusable for structural sign-off.",
-            "video_desc_vi": "Siêu tốc độ (~175 FPS trên GPU, ~187 FPS trên CPU), không phụ thuộc GPU. Phù hợp làm bộ lọc sơ bộ (pre-filter) khung hình trên thiết bị biên IoT.",
-            "video_desc_en": "Ultra-fast (~175 FPS on GPU, ~187 FPS on CPU), GPU-free. Ideal as a lightweight pre-filter on edge IoT / low-power CPUs.",
-            "recommendation_vi": "Dùng làm giải thuật cơ sở so sánh (Baseline) hoặc bộ lọc sơ bộ trước khi kích hoạt AI.",
-            "recommendation_en": "Use as an academic baseline or lightweight pre-screener before activating AI models."
+            "image_desc_vi": "Baseline xử lý ảnh cổ điển trên 1,624 ảnh kiểm thử: Global IoU chỉ 5.87%, Precision 6.47% do nhầm lẫn vân đá, rêu mốc và bóng râm thành vết nứt.",
+            "image_desc_en": "Classical edge baseline on 1,624 test images: Global IoU is only 5.87% (Precision 6.47%) because surface aggregate, stains, and shadows trigger false edges.",
+            "video_desc_vi": "Siêu nhanh trên CPU (~527.2 CPU FPS, độ trễ 1.9 ms, không cần GPU). Chỉ phù hợp làm bộ lọc sơ bộ hoặc mốc đối chứng học thuật.",
+            "video_desc_en": "Ultra-fast on CPU (~527.2 CPU FPS, 1.9 ms latency, zero GPU). Only suitable as an academic baseline or coarse pre-filter.",
+            "recommendation_vi": "Không dùng cho đánh giá kết cấu; chỉ làm mốc so sánh cổ điển (Classical Baseline).",
+            "recommendation_en": "Not suitable for structural screening; use strictly as a classical edge-detection baseline."
         }
     ]
     return JSONResponse({"success": True, "data": benchmark_data})

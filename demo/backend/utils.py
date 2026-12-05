@@ -69,27 +69,29 @@ def calculate_metrics(mask_binary, infer_time, model_label):
     crack_ratio = float((crack_pixels / total_pixels) * 100)
     affected_area = float((crack_pixels / (450 * 450)) * 1.25)  # m2 estimate
     
+    # Operational pixel-density (d_px) visual screening heuristics — assists manual triage only;
+    # does not replace physical crack-width (mm) measurement under TCVN 9343:2012 / TCVN 5574:2018.
     if crack_ratio < 1.0:
         risk_level = "AN TOÀN (THẤP)"
         risk_code = "LOW"
         risk_color = "#4C7A4A"
-        risk_desc = "Vết nứt bề mặt mỏng, kết cấu an toàn"
-        recommendation = "Theo dõi định kỳ 6 tháng/lần. Chưa cần can thiệp kết cấu."
-        repair_method = "Sơn phủ chống thấm bề mặt."
+        risk_desc = "Mật độ pixel nứt thấp (d_px < 1.0%) — Mức sàng lọc thị giác sơ bộ thấp"
+        recommendation = "Theo dõi định kỳ và đối chiếu kiểm tra trực tiếp hiện trường (ngưỡng sàng lọc hình ảnh, không thay thế đo bề rộng mm)."
+        repair_method = "Vệ sinh bề mặt, theo dõi hoặc phủ chống thấm nếu xác nhận nứt bề mặt."
     elif crack_ratio < 3.5:
         risk_level = "CẢNH BÁO (TRUNG BÌNH)"
         risk_code = "MEDIUM"
         risk_color = "#C98A2E"
-        risk_desc = "Vết nứt có dấu hiệu phát triển mở rộng"
-        recommendation = "Cần kiểm tra chi tiết bằng độ đo siêu âm kết cấu trong 30 ngày."
-        repair_method = "Bơm keo Epoxy trám trét vết nứt kết cấu."
+        risk_desc = "Mật độ pixel nứt trung bình (1.0% ≤ d_px < 3.5%) — Cần ưu tiên kiểm tra hiện trường"
+        recommendation = "Ưu tiên đo bề rộng vết nứt thực tế (mm) bằng thước đo/kính lúp hoặc siêu âm theo TCVN 9343:2012."
+        repair_method = "Xem xét bơm keo Epoxy hoặc trám trét sau khi kỹ sư kết cấu xác nhận bề rộng thực tế."
     else:
         risk_level = "NGUY HIỂM (CAO)"
         risk_code = "HIGH"
         risk_color = "#B4432A"
-        risk_desc = "Mật độ vết nứt dày đặc, nguy cơ sụt giảm khả năng chịu lực"
-        recommendation = "CẢNH BÁO: Cần gia cố chịu lực khẩn cấp và tạm dừng khai thác khu vực."
-        repair_method = "Ốp tấm sợi Carbon (CFRP) hoặc bơm vữa áp lực cao."
+        risk_desc = "Mật độ pixel nứt cao (d_px ≥ 3.5%) — Cần đánh giá kết cấu chuyên sâu khẩn cấp"
+        recommendation = "CẢNH BÁO SÀNG LỌC: Kỹ sư kết cấu cần kiểm tra trực tiếp bề rộng/độ sâu nứt theo TCVN 9343:2012 & TCVN 5574:2018."
+        repair_method = "Lập phương án gia cố (CFRP / bơm vữa áp lực) dựa trên kết quả kiểm định hiện trường có hiệu chuẩn."
 
     return {
         "model_name": model_label,
