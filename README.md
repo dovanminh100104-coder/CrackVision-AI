@@ -18,7 +18,7 @@
 
 Dự án được xây dựng trọn gói từ quy trình thực nghiệm tái lập trên Kaggle GPU (`notebook/benchmark_v2/` & `Model/benchmark_v2/`) đến ứng dụng Web Client–Server hoàn chỉnh **CrackVision Pro** (FastAPI + PyTorch + Microsoft SQL Server 2022 / SQLite 3 WAL + Vanilla JS + Chart.js + ReportLab A4 PDF).
 
-![Benchmark Pareto & Trade-off](demo/frontend/assets/fig2_benchmark_pareto.png)
+![Benchmark Pareto & Trade-off](demo/frontend/assets/fig2_benchmark_pareto.png?v=2)
 
 ---
 
@@ -81,7 +81,7 @@ Dự án được xây dựng trọn gói từ quy trình thực nghiệm tái l
 | ![Video U-Net](demo/frontend/assets/bench_video_unet.jpg) | ![Video DeepLab](demo/frontend/assets/bench_video_deeplab.jpg) |
 
 ### 4. Phân tích chi tiết theo 9 nguồn dữ liệu & Khảo sát hàm mất mát (Ablation Study)
-![Per-Source & Loss Ablation](demo/frontend/assets/fig3_persource_and_ablation.png)
+![Per-Source & Loss Ablation](demo/frontend/assets/fig3_persource_and_ablation.png?v=2)
 
 ---
 
