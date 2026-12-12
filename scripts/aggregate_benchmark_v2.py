@@ -173,14 +173,14 @@ plt.rcParams.update({
 })
 
 # --- FIGURE 2: Benchmark Comparison & Speed-Accuracy Pareto Frontier ---
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.2))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.4, 4.4))
 dl_keys = [k for k in ORDER if k[0] != "sobel_otsu"]
 labels_short = [
-    "Compact\nU-Net", "DeepLabV3+\n(Frozen)", "DeepLabV3+\n(Fine-Tuned)",
+    "Compact\nU-Net", "DeepLabV3+\nFrozen", "DeepLabV3+\nFine-Tuned",
     "U-Net R34\n(256)", "U-Net R34\n(448)", "Attention\nU-Net", "DeepCrack", "SegFormer\n(MiT-B2)"
 ]
 x = np.arange(len(dl_keys))
-w = 0.26
+w = 0.25
 ious = [summary[(m, sz)]["iou_m"] for m, sz, _ in dl_keys]
 iou_errs = [summary[(m, sz)]["iou_s"] for m, sz, _ in dl_keys]
 clds = [summary[(m, sz)]["cldice_m"] for m, sz, _ in dl_keys]
@@ -190,7 +190,7 @@ ax1.bar(x - w, ious, width=w, yerr=iou_errs, capsize=2.5, label="Global IoU (%)"
 ax1.bar(x,     clds, width=w, label="clDice (%)", color="#0D9488")
 ax1.bar(x + w, t2s,  width=w, label="2-px Tol F1 (%)", color="#D97706")
 ax1.set_xticks(x)
-ax1.set_xticklabels(labels_short, fontsize=8)
+ax1.set_xticklabels(labels_short, fontsize=7.0)
 ax1.set_ylim(45, 95)
 ax1.set_ylabel("Score (%)")
 ax1.set_title("(a) Controlled 3-Seed Test Performance (1,624 Images)")
@@ -199,25 +199,59 @@ ax1.grid(axis="y", linestyle="--", alpha=0.4)
 
 # Pareto scatter: GPU FPS vs Global IoU
 colors = ["#64748B", "#94A3B8", "#DC2626", "#60A5FA", "#1D4ED8", "#059669", "#7C3AED", "#EA580C"]
+
+# Plot Pareto frontier connecting non-dominated models (sorted by FPS)
+pareto_keys = [
+    ("segformer_mit_b2", 448),
+    ("deeplabv3_finetuned", 448),
+    ("attention_unet", 448),
+    ("unet_resnet34", 448),
+    ("unet_resnet34", 256),
+]
+px = [summary[k]["gpu_fps"] for k in pareto_keys]
+py = [summary[k]["iou_m"] for k in pareto_keys]
+ax2.plot(px, py, color="#1E293B", linestyle=":", linewidth=1.3, alpha=0.75, zorder=1, label="Pareto Frontier")
+
+label_positions = {
+    ("segformer_mit_b2", 448):    ((39.5, 61.25), None),
+    ("deeplabv3_finetuned", 448): ((50.0, 60.20), None),
+    ("deeplabv3_frozen", 448):    ((47.0, 53.20), None),
+    ("deepcrack", 448):           ((56.0, 58.15), dict(arrowstyle="-", color="#64748B", lw=0.8)),
+    ("compact_unet", 448):        ((87.5, 56.20), None),
+    ("attention_unet", 448):      ((77.5, 61.15), dict(arrowstyle="->", color="#059669", lw=0.9, shrinkA=2, shrinkB=5)),
+    ("unet_resnet34", 448):       ((105.5, 58.65), dict(arrowstyle="->", color="#1D4ED8", lw=0.9, shrinkA=2, shrinkB=5)),
+    ("unet_resnet34", 256):       ((106.0, 56.10), dict(arrowstyle="->", color="#2563EB", lw=0.8, shrinkA=2, shrinkB=5)),
+}
+
 for idx, (m, sz, lbl) in enumerate(dl_keys):
     s = summary[(m, sz)]
-    ax2.scatter(s["gpu_fps"], s["iou_m"], s=s["params"]*4.5 + 35, color=colors[idx], alpha=0.88, edgecolors="black", linewidth=0.7)
-    dx, dy = 2.0, 0.25
-    if m == "attention_unet": dy = -0.65
-    if m == "unet_resnet34" and sz == 448: dx, dy = -26, -0.75
-    if m == "unet_resnet34" and sz == 256: dx, dy = -28, 0.35
-    if m == "deepcrack": dx, dy = 2.5, -0.55
-    if m == "segformer_mit_b2": dx, dy = 2.5, 0.25
-    ax2.annotate(labels_short[idx].replace("\n", " "), (s["gpu_fps"], s["iou_m"]), xytext=(s["gpu_fps"]+dx, s["iou_m"]+dy), fontsize=8)
-ax2.axvline(30.0, color="#DC2626", linestyle="--", linewidth=1.0, alpha=0.7, label="30 FPS Real-Time Threshold")
+    ax2.scatter(
+        s["gpu_fps"], s["iou_m"],
+        s=s["params"]*4.5 + 35,
+        color=colors[idx], alpha=0.90,
+        edgecolors="black", linewidth=0.75, zorder=3
+    )
+    txt_pos, arrow = label_positions[(m, sz)]
+    clean_lbl = labels_short[idx].replace("\n", " ")
+    ax2.annotate(
+        clean_lbl,
+        xy=(s["gpu_fps"], s["iou_m"]),
+        xytext=txt_pos,
+        fontsize=8,
+        fontweight="bold" if (m, sz) in [("segformer_mit_b2", 448), ("unet_resnet34", 448)] else "normal",
+        arrowprops=arrow,
+        zorder=4,
+    )
+
+ax2.axvline(30.0, color="#DC2626", linestyle="--", linewidth=1.0, alpha=0.75, label="30 FPS Real-Time Threshold")
 ax2.set_xlabel("Single-GPU T4 Inference Throughput (FPS, AMP FP16)")
 ax2.set_ylabel("Global Test IoU (%)")
-ax2.set_title("(b) Accuracy--Throughput Trade-off (Bubble Size = Params)")
+ax2.set_title("(b) Accuracy–Throughput Trade-off (Bubble Size = Params)")
 ax2.set_xlim(25, 138)
-ax2.set_ylim(51.5, 62.5)
+ax2.set_ylim(51.5, 62.6)
 ax2.legend(loc="lower right", fontsize=8)
 ax2.grid(True, linestyle="--", alpha=0.4)
-plt.tight_layout()
+plt.tight_layout(w_pad=2.2)
 plt.savefig(os.path.join(FIG_DIR, "fig2_benchmark_pareto.png"))
 plt.close()
 
@@ -241,10 +275,23 @@ ab_rows = list(csv.DictReader(open(os.path.join(BENCH_DIR, "table4_ablation_val.
 loss_rows = ab_rows[:6]
 lx = np.arange(len(loss_rows))
 ax2.bar(lx - 0.18, [float(r["val_iou_at_0.5"]) for r in loss_rows], width=0.35, label="Fixed Thr = 0.50", color="#94A3B8")
-ax2.bar(lx + 0.18, [float(r["val_opt_iou"]) for r in loss_rows], width=0.35, label="Val-Optimized Thr ($t^*$)", color="#1E3A8A")
+bars_opt = ax2.bar(lx + 0.18, [float(r["val_opt_iou"]) for r in loss_rows], width=0.35, label="Val-Optimized Thr ($t^*$)", color="#1E3A8A")
+for bar, r in zip(bars_opt, loss_rows):
+    h = bar.get_height()
+    t_val = float(r["opt_thr"])
+    ax2.text(
+        bar.get_x() + bar.get_width() / 2.0,
+        h + 0.12,
+        f"$t^*={t_val:.1f}$",
+        ha="center",
+        va="bottom",
+        fontsize=7.5,
+        fontweight="bold",
+        color="#1E3A8A",
+    )
 ax2.set_xticks(lx)
 ax2.set_xticklabels(["BCE\n(0.0)", "Combo\n(0.2)", "Combo\n(0.5)", "Combo\n(0.8)", "Dice\n(1.0)", "Tversky\n(0.3/0.7)"], fontsize=8)
-ax2.set_ylim(54, 61.5)
+ax2.set_ylim(54, 61.8)
 ax2.set_ylabel("Validation Global IoU (%)")
 ax2.set_title("(b) Loss Ablation: Fixed vs. Val-Tuned Threshold")
 ax2.legend(loc="lower left", fontsize=8)
